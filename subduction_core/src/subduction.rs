@@ -83,7 +83,7 @@ use crate::{
             BatchSyncRequest, DataRequestRejected, RequestedData, SyncDiff, SyncMessage,
             SyncResult, TryAsBatchSyncResponse, TryAsSubscribeRequest,
         },
-        stats::{SendCount, SyncStats},
+        stats::{SendCount, SyncRefusal, SyncStats},
     },
     effects::{
         Effects, LocalEffects, SendableEffects, config::Config, policy::ConnectionDisallowed,
@@ -2392,6 +2392,7 @@ where
         // connections and forwarded subscriptions, before constructing it.
         if let Err(error) = self.storage.policy().authorize_fetch(peer, id).await {
             tracing::debug!(%peer, tree = ?id, %error, "policy rejected outgoing sync");
+            stats.refusal = Some(SyncRefusal::LocalPolicy);
             return Ok(Ok(None));
         }
         let seed = FingerprintSeed::random();
@@ -2423,10 +2424,12 @@ where
             SyncResult::Ok(diff) => diff,
             SyncResult::NotFound => {
                 tracing::debug!(peer = %peer, tree = ?id, "peer reports sedimentree not found");
+                stats.refusal = Some(SyncRefusal::RemoteNotFound);
                 return Ok(Ok(None));
             }
             SyncResult::Unauthorized => {
                 tracing::debug!(peer = %peer, tree = ?id, "peer reports we are unauthorized for sedimentree");
+                stats.refusal = Some(SyncRefusal::RemoteUnauthorized);
                 return Ok(Ok(None));
             }
         };

@@ -29,6 +29,25 @@ pub struct SyncStats {
     /// The remote peer's heads for this sedimentree, as reported
     /// in the `BatchSyncResponse`.
     pub remote_heads: RemoteHeads,
+
+    /// Why the last connection of the round that did not succeed gave no diff, if one refused.
+    /// `None` for a round that succeeded or failed for another reason (a call error, no
+    /// connection): those are reported in the per-connection errors.
+    pub refusal: Option<SyncRefusal>,
+}
+
+/// Why a sync round came back with nothing, without a call failing: the three answers
+/// `sync_with_peer` reports alike as `succeeded = false` with no errors.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub enum SyncRefusal {
+    /// Our own storage policy denied the request before it disclosed the document id or the
+    /// inventory (`StoragePolicy::authorize_fetch`).
+    LocalPolicy,
+    /// The peer answered that it does not hold the sedimentree.
+    RemoteNotFound,
+    /// The peer answered that we are not authorized for the sedimentree.
+    RemoteUnauthorized,
 }
 
 impl SyncStats {
@@ -41,6 +60,7 @@ impl SyncStats {
             commits_sent: 0,
             fragments_sent: 0,
             remote_heads: RemoteHeads::default(),
+            refusal: None,
         }
     }
 

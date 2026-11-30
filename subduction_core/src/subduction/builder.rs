@@ -1,7 +1,7 @@
 //! Type-safe builder for [`Subduction`] instances.
 //!
 //! Eliminates the boilerplate of constructing shared state, wiring up
-//! a [`SyncHandler`], and passing 13 arguments to [`Subduction::new`].
+//! a [`SyncHandler`], and passing 14 arguments to [`Subduction::new`].
 //!
 //! # Required Fields
 //!
@@ -741,7 +741,6 @@ impl<Sign, Sp, Store, Policy, Timer, Metric: DepthMetric, HeadsObserver: RemoteH
             storage,
             send_counter,
             nonce_cache,
-            queue_capacities,
             self.timer,
             self.default_roundtrip_timeout
                 .unwrap_or(DEFAULT_ROUNDTRIP_TIMEOUT),
@@ -854,7 +853,6 @@ impl<Sign, Sp, Store, Policy, Timer, Metric: DepthMetric, Trees>
             storage,
             self.send_counter.unwrap_or_default(),
             nonce_cache,
-            queue_capacities,
             self.timer,
             self.default_roundtrip_timeout
                 .unwrap_or(DEFAULT_ROUNDTRIP_TIMEOUT),
@@ -1001,7 +999,6 @@ impl<Sign, Sp, Store, Policy, Timer, Metric: DepthMetric, HeadsObserver: RemoteH
             storage,
             send_counter,
             nonce_cache,
-            queue_capacities,
             self.timer,
             self.default_roundtrip_timeout
                 .unwrap_or(DEFAULT_ROUNDTRIP_TIMEOUT),

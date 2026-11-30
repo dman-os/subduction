@@ -2147,6 +2147,22 @@ where
         let mut conn_errs = Vec::new();
 
         for conn in peer_conns {
+            // A round our policy denies discloses nothing and needs no inventory, so it is
+            // denied before the tree is read from storage for one. `sync_connection_on_mux`
+            // gates the round itself, for the callers that have a tree in hand already; asking
+            // here first keeps a denied attempt (a grant our policy has not heard of, retried
+            // until it does) to the policy's read instead of a tree load's.
+            let session = conn.session();
+            if let Err(error) = self
+                .storage
+                .policy()
+                .authorize_fetch(session.remote(), id)
+                .await
+            {
+                tracing::debug!(peer = %session.remote(), tree = ?id, %error, "policy rejected outgoing sync");
+                stats.refusal = Some(SyncRefusal::LocalPolicy);
+                continue;
+            }
             // Refresh per attempt, unlike all-peer sync's shared snapshot.
             // An unknown tree advertises an empty inventory.
             let tree = self.get_or_hydrate(id).await?.unwrap_or_default();

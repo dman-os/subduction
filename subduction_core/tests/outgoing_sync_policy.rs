@@ -22,6 +22,7 @@ use subduction_core::{
     },
     effects::config::Config,
     handler::sync::SyncHandler,
+    minimized_tree_store::memory::MemoryMinimizedTreeStore,
     peer::id::PeerId,
     policy::{connection::ConnectionPolicy, storage::StoragePolicy},
     remote_heads::RemoteHeads,
@@ -324,4 +325,50 @@ async fn missing_document_watch_gates_current_future_and_reconnected_peers() -> 
 #[tokio::test]
 async fn cached_document_watch_gates_current_future_and_reconnected_peers() -> TestResult {
     watch_respects_policy(true).await
+}
+
+/// A round our policy denies discloses nothing, so it is denied before the tree is read from
+/// storage for an inventory: a denied attempt that a caller retries until its policy hears of
+/// the grant must cost the policy's read and not a tree load each time.
+#[tokio::test]
+async fn a_denied_explicit_sync_does_not_hydrate_the_tree() -> TestResult {
+    let trees = MemoryMinimizedTreeStore::new();
+    let (checked, _checks) = async_channel::unbounded();
+    let (node, _, listener, manager) = SubductionBuilder::new()
+        .signer(test_signer())
+        .storage(MemoryStorage::new(), Arc::new(Policy { checked }))
+        .minimized_tree_store(trees.clone())
+        .spawner(TokioSpawn)
+        .timer(TokioTimeout)
+        .build::<Sendable, Conn>();
+    tokio::spawn(listener);
+    tokio::spawn(manager);
+    seed(&node).await?;
+    // the tree is in storage and not resident, as after a restart or an eviction
+    trees.evict(ID).await;
+    let (conn, _remote) = Conn::new_with_handle(DENIED);
+    node.add_connection(conn.authenticated()).await?;
+
+    let (success, stats, errors) = tokio::time::timeout(
+        WAIT,
+        node.sync_with_peer(
+            &Session::new(DENIED, TEST_LOCAL),
+            ID,
+            false,
+            CallTimeout::Uncapped,
+        ),
+    )
+    .await??;
+
+    assert!(!success && errors.is_empty());
+    assert_eq!(
+        stats.refusal,
+        Some(subduction_core::connection::stats::SyncRefusal::LocalPolicy)
+    );
+    assert!(
+        trees.get_cloned(ID).await.is_none(),
+        "a denied round read the tree into the store"
+    );
+    node.shutdown();
+    Ok(())
 }

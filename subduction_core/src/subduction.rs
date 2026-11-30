@@ -151,6 +151,32 @@ use subduction_crypto::{
 /// capacity instead of a copied literal.
 pub const CONNECTION_CLOSED_CHANNEL_CAPACITY: usize = 32;
 
+/// Capacities of a node's inbound queues.
+///
+/// `async_channel::bounded` allocates its whole ring up front, so a queue costs
+/// `capacity * size_of::<slot>()` bytes the moment the node is built, used or not: the default
+/// message queue is about 1.3 MiB and the response queue about 0.7 MiB with the `SyncMessage`
+/// slot sizes of this workspace. A process that builds a node per identity pays that per
+/// identity. The capacity bounds how many undispatched messages the connections can have
+/// outstanding together: a full queue makes the connection readers wait (backpressure) and
+/// never drops a message.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct QueueCapacities {
+    /// Inbound messages waiting for the dispatch loop.
+    pub messages: usize,
+    /// Inbound batch-sync responses waiting for the dispatch loop, which serves this queue first.
+    pub responses: usize,
+}
+
+impl Default for QueueCapacities {
+    fn default() -> Self {
+        Self {
+            messages: 4096,
+            responses: 8192,
+        }
+    }
+}
+
 /// The main synchronization manager for sedimentrees.
 #[derive(Debug, Clone)]
 #[allow(clippy::type_complexity)]
@@ -332,6 +358,7 @@ where
     ///     DEFAULT_ROUNDTRIP_TIMEOUT,
     ///     depth_metric,
     ///     spawner,
+    ///     QueueCapacities::default(),
     /// );
     /// ```
     #[allow(clippy::type_complexity, clippy::too_many_arguments)]
@@ -349,6 +376,7 @@ where
         default_roundtrip_timeout: Duration,
         depth_metric: Metric,
         spawner: Sp,
+        queues: QueueCapacities,
     ) -> (Arc<Self>, ListenerFuture<'a, Async>, ManagerFuture<Async>) {
         Self::with_effects(
             handler,
@@ -364,6 +392,7 @@ where
             default_roundtrip_timeout,
             depth_metric,
             spawner,
+            queues,
         )
     }
 }
@@ -411,6 +440,7 @@ where
         default_roundtrip_timeout: Duration,
         depth_metric: Metric,
         spawner: E::Spawner,
+        queues: QueueCapacities,
     ) -> (Arc<Self>, ListenerFuture<'a, Async>, ManagerFuture<Async>)
     where
         Async: NodeTasks<'a, E, Conn, Hdl::Message, Hdl, Metric>,
@@ -419,8 +449,8 @@ where
         tracing::info!("initializing Subduction instance");
 
         let (manager_sender, manager_receiver) = bounded(256);
-        let (queue_sender, queue_receiver) = async_channel::bounded(4096);
-        let (response_sender, response_receiver) = async_channel::bounded(8192);
+        let (queue_sender, queue_receiver) = async_channel::bounded(queues.messages);
+        let (response_sender, response_receiver) = async_channel::bounded(queues.responses);
         let (closed_sender, closed_receiver) =
             async_channel::bounded(CONNECTION_CLOSED_CHANNEL_CAPACITY);
         let stored_spawner = spawner.clone();
@@ -4377,6 +4407,7 @@ mod tests {
             Duration::from_secs(30),
             CountLeadingZeroBytes,
             TokioSpawn,
+            super::QueueCapacities::default(),
         );
 
         let id = SedimentreeId::new([0x5A; 32]);

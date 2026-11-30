@@ -224,6 +224,7 @@ impl Node {
             default_roundtrip_timeout,
             depth_metric,
             spawner.clone(),
+            subduction_core::subduction::QueueCapacities::default(),
         );
         // Independently tracked: completing one must not drop the other's work.
         spawner.spawn(

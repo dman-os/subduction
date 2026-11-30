@@ -24,6 +24,7 @@
 //! | `depth_metric` | [`.depth_metric()`] | [`CountLeadingZeroBytes`] |
 //! | `heads_observer` | [`.heads_observer()`] | [`NoRemoteHeadsObserver`] (discards updates) |
 //! | `nonce_cache` | [`.nonce_cache()`] | [`NonceCache::default()`] |
+//! | `queue_capacities` | [`.queue_capacities()`] | [`QueueCapacities::default()`] (4096 messages, 8192 responses) |
 //! | `minimized_tree_store` | [`.minimized_tree_store()`] | Unbounded [`MemoryMinimizedTreeStore`] |
 //!
 //! # Example
@@ -63,6 +64,7 @@
 //! [`.discovery_id()`]: SubductionBuilder::discovery_id
 //! [`.depth_metric()`]: SubductionBuilder::depth_metric
 //! [`.nonce_cache()`]: SubductionBuilder::nonce_cache
+//! [`.queue_capacities()`]: SubductionBuilder::queue_capacities
 //! [`.minimized_tree_store()`]: SubductionBuilder::minimized_tree_store
 //! [`CountLeadingZeroBytes`]: sedimentree_core::depth::CountLeadingZeroBytes
 //! [`NonceCache::default()`]: crate::nonce_cache::NonceCache
@@ -90,6 +92,7 @@ use crate::{
     minimized_tree_store::{MinimizedTreeStore, memory::MemoryMinimizedTreeStore},
     multiplexer::DEFAULT_ROUNDTRIP_TIMEOUT,
     nonce_cache::NonceCache,
+    subduction::QueueCapacities,
     peer::{counter::PeerCounter, session::Session},
     policy::{connection::ConnectionPolicy, storage::StoragePolicy},
     remote_heads::{NoRemoteHeadsObserver, RemoteHeadsNotifier, RemoteHeadsObserver},
@@ -142,6 +145,7 @@ pub struct SubductionBuilder<
     default_roundtrip_timeout: Option<Duration>,
     depth_metric: Metric,
     nonce_cache: Option<NonceCache>,
+    queue_capacities: QueueCapacities,
     send_counter: Option<PeerCounter>,
     minimized_tree_store: Trees,
 }
@@ -182,6 +186,7 @@ impl
             default_roundtrip_timeout: None,
             depth_metric: CountLeadingZeroBytes,
             nonce_cache: None,
+            queue_capacities: QueueCapacities::default(),
             send_counter: None,
             minimized_tree_store: MemoryMinimizedTreeStore::new(),
         }
@@ -224,6 +229,7 @@ impl<Sp, Store, Timer, Metric, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            queue_capacities,
             send_counter,
             minimized_tree_store,
         } = self;
@@ -238,6 +244,7 @@ impl<Sp, Store, Timer, Metric, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            queue_capacities,
             send_counter,
             minimized_tree_store,
         }
@@ -266,6 +273,7 @@ impl<Sign, Store, Timer, Metric, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            queue_capacities,
             send_counter,
             minimized_tree_store,
         } = self;
@@ -280,6 +288,7 @@ impl<Sign, Store, Timer, Metric, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            queue_capacities,
             send_counter,
             minimized_tree_store,
         }
@@ -309,6 +318,7 @@ impl<Sign, Sp, Timer, Metric, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            queue_capacities,
             send_counter,
             minimized_tree_store,
         } = self;
@@ -323,6 +333,7 @@ impl<Sign, Sp, Timer, Metric, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            queue_capacities,
             send_counter,
             minimized_tree_store,
         }
@@ -351,6 +362,7 @@ impl<Sign, Sp, Store, Metric, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            queue_capacities,
             send_counter,
             minimized_tree_store,
         } = self;
@@ -365,6 +377,7 @@ impl<Sign, Sp, Store, Metric, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            queue_capacities,
             send_counter,
             minimized_tree_store,
         }
@@ -404,6 +417,7 @@ impl<Sign, Sp, Store, Timer, Metric, OldHeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            queue_capacities,
             send_counter,
             minimized_tree_store,
         } = self;
@@ -418,6 +432,7 @@ impl<Sign, Sp, Store, Timer, Metric, OldHeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            queue_capacities,
             send_counter,
             minimized_tree_store,
         }
@@ -479,6 +494,7 @@ impl<Sign, Sp, Store, Timer, Met, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric: _replaced,
             nonce_cache,
+            queue_capacities,
             send_counter,
             minimized_tree_store,
         } = self;
@@ -493,9 +509,21 @@ impl<Sign, Sp, Store, Timer, Met, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric: metric,
             nonce_cache,
+            queue_capacities,
             send_counter,
             minimized_tree_store,
         }
+    }
+
+    /// Size the node's two inbound queues, which are allocated in full when the node is built.
+    ///
+    /// Defaults to [`QueueCapacities::default()`]. A process that holds many nodes (one per
+    /// identity) and few peers per node wants far less than the default: see
+    /// [`QueueCapacities`] for what each queue costs.
+    #[must_use]
+    pub fn queue_capacities(mut self, capacities: QueueCapacities) -> Self {
+        self.queue_capacities = capacities;
+        self
     }
 
     /// Override the nonce cache for handshake replay protection.
@@ -542,6 +570,7 @@ impl<Sign, Sp, Store, Timer, Met, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            queue_capacities,
             send_counter,
             minimized_tree_store: _replaced,
         } = self;
@@ -556,6 +585,7 @@ impl<Sign, Sp, Store, Timer, Met, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            queue_capacities,
             send_counter,
             minimized_tree_store: store,
         }
@@ -711,11 +741,13 @@ impl<Sign, Sp, Store, Policy, Timer, Metric: DepthMetric, HeadsObserver: RemoteH
             storage,
             send_counter,
             nonce_cache,
+            queue_capacities,
             self.timer,
             self.default_roundtrip_timeout
                 .unwrap_or(DEFAULT_ROUNDTRIP_TIMEOUT),
             self.depth_metric,
             self.spawner,
+            self.queue_capacities,
         );
 
         (sd, handler, listener, manager)
@@ -822,11 +854,13 @@ impl<Sign, Sp, Store, Policy, Timer, Metric: DepthMetric, Trees>
             storage,
             self.send_counter.unwrap_or_default(),
             nonce_cache,
+            queue_capacities,
             self.timer,
             self.default_roundtrip_timeout
                 .unwrap_or(DEFAULT_ROUNDTRIP_TIMEOUT),
             self.depth_metric,
             self.spawner,
+            self.queue_capacities,
         )
     }
 }
@@ -967,11 +1001,13 @@ impl<Sign, Sp, Store, Policy, Timer, Metric: DepthMetric, HeadsObserver: RemoteH
             storage,
             send_counter,
             nonce_cache,
+            queue_capacities,
             self.timer,
             self.default_roundtrip_timeout
                 .unwrap_or(DEFAULT_ROUNDTRIP_TIMEOUT),
             self.depth_metric,
             self.spawner,
+            self.queue_capacities,
         );
 
         (subduction, listener, manager, extra)

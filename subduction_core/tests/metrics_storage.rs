@@ -127,7 +127,7 @@ async fn delete_sedimentree_id_delegates_to_inner() -> TestResult {
 }
 
 /// `load_all_sedimentree_ids` must reflect the inner storage's actual
-/// state, not a fabricated `Set::new()` or `Set::from_iter([Default])`.
+/// state, not a fabricated `Set::default()` or `Set::from_iter([Default])`.
 ///
 /// Catches mutants on `storage/metrics.rs:143-155`. Asserts on both
 /// length and membership so `Set::from_iter([Default::default()])`

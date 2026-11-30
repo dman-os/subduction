@@ -218,11 +218,11 @@ impl Sedimentree {
     /// has a unique user-supplied identifier.
     #[must_use]
     pub fn new(fragments: Vec<Fragment>, commits: Vec<LooseCommit>) -> Self {
-        let mut fragment_map = Map::new();
+        let mut fragment_map = Map::default();
         for f in fragments {
             insert_or_tiebreak(&mut fragment_map, f.head(), f);
         }
-        let mut commit_map = Map::new();
+        let mut commit_map = Map::default();
         for c in commits {
             insert_or_tiebreak(&mut commit_map, c.head(), c);
         }
@@ -474,7 +474,7 @@ impl Sedimentree {
         // - L depends on loose commit P if any of L's parents equals P's digest.
         for (li, commit) in loose.iter().enumerate() {
             let idx = n_frags + li;
-            let mut seen_deps: Set<usize> = Set::new();
+            let mut seen_deps: Set<usize> = Set::default();
             for parent in commit.parents() {
                 if let Some(&fi) = head_to_frag.get(parent)
                     && seen_deps.insert(fi)
@@ -615,7 +615,7 @@ impl Sedimentree {
         let mut sorted_frags: Vec<&Fragment> = self.fragments.values().collect();
         sorted_frags.sort_by_key(|f| *f.head().as_bytes());
 
-        let mut by_depth: Map<Depth, Vec<&Fragment>> = Map::new();
+        let mut by_depth: Map<Depth, Vec<&Fragment>> = Map::default();
         for fragment in sorted_frags {
             by_depth
                 .entry(fragment.depth(depth_metric))
@@ -638,7 +638,7 @@ impl Sedimentree {
         // `Fragment::head()` and `Fragment: PartialEq` includes the head,
         // so distinct map entries cannot be equal.
         let mut minimized_fragments = Vec::<Fragment>::new();
-        let mut kept_fragments_by_depth: Map<Depth, Vec<&Fragment>> = Map::new();
+        let mut kept_fragments_by_depth: Map<Depth, Vec<&Fragment>> = Map::default();
 
         for depth in depths {
             let Some(group) = by_depth.remove(&depth) else {
@@ -689,7 +689,7 @@ impl Sedimentree {
     /// already has.
     #[must_use]
     pub fn ancestors_of(&self, roots: &Set<CommitId>) -> Set<CommitId> {
-        let mut visited = Set::new();
+        let mut visited = Set::default();
         let mut queue: Vec<CommitId> = roots.iter().copied().collect();
         while let Some(id) = queue.pop() {
             if !visited.insert(id) {
@@ -801,7 +801,7 @@ impl Sedimentree {
         // Only shared fragments establish a known head→boundary range.
         // A matching loose head is insufficient: the wire summary contains
         // no boundaries. Without local fragment metadata, send conservatively.
-        let mut covered: Set<CommitId> = Set::new();
+        let mut covered: Set<CommitId> = Set::default();
         for fragment in self.fragments.values().filter(|fragment| {
             remote
                 .fragment_fingerprints
@@ -809,7 +809,7 @@ impl Sedimentree {
         }) {
             // Each fragment has its own stopping points. Do not use `covered`
             // as the visited set: an overlapping fragment may extend further.
-            let mut visited = Set::new();
+            let mut visited = Set::default();
             let mut stack = vec![fragment.head()];
             while let Some(id) = stack.pop() {
                 if fragment.boundary().contains(&id) || !visited.insert(id) {
@@ -916,7 +916,7 @@ impl Sedimentree {
             .values()
             .flat_map(|commit| commit.parents().iter().copied())
             .collect();
-        let mut referenced_checkpoints: Set<Checkpoint> = Set::new();
+        let mut referenced_checkpoints: Set<Checkpoint> = Set::default();
         for fragment in self.fragments.values() {
             referenced_ids.extend(fragment.boundary().iter().copied());
             // A checkpoint is an external reference: a deeper fragment listing
@@ -2137,7 +2137,7 @@ mod tests {
                         let fragments: Vec<_> = dag.tree.fragments().collect();
                         let loose: Vec<_> = dag.tree.loose_commits().collect();
 
-                        let mut head_to_pos: Map<CommitId, usize> = Map::new();
+                        let mut head_to_pos: Map<CommitId, usize> = Map::default();
                         for (pos, item) in order.iter().enumerate() {
                             match item {
                                 SedimentreeItem::Fragment(i) => {

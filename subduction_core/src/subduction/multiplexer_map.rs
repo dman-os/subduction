@@ -21,7 +21,7 @@ pub(super) struct MultiplexerMap<Conn: Clone, Async: FutureForm> {
 impl<Conn: Clone + PartialEq, Async: FutureForm> MultiplexerMap<Conn, Async> {
     pub(super) fn new() -> Self {
         Self {
-            by_session: Map::new(),
+            by_session: Map::default(),
         }
     }
 

@@ -240,7 +240,7 @@ where
         observer: Obs,
     ) -> Self {
         Self {
-            protocols: Map::new(),
+            protocols: Map::default(),
             primary: PeerId::new(*protocol.peer_id().verifying_key()),
             connections,
             observer,

@@ -294,7 +294,7 @@ pub(crate) fn scan_ids(
     lo: &Key96,
     hi: &Key96,
 ) -> Result<Set<CommitId>, RedbStorageError> {
-    let mut out = Set::new();
+    let mut out = Set::default();
     for entry in table.range::<&[u8; 96]>(lo..=hi)? {
         let (key, _) = entry?;
         out.insert(item_id_of(key.value()));

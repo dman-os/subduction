@@ -326,8 +326,8 @@ where
     /// type Cfg = Config<MemoryStorage, OpenPolicy, MemorySigner, InstantTimeout, TokioSpawn>;
     ///
     /// let minimized_tree_store = MemoryMinimizedTreeStore::new();
-    /// let connections = Arc::new(Mutex::new(Map::new()));
-    /// let subscriptions = Arc::new(Mutex::new(Map::new()));
+    /// let connections = Arc::new(Mutex::new(Map::default()));
+    /// let subscriptions = Arc::new(Mutex::new(Map::default()));
     /// let storage = <Sendable as StorageTasks<MemoryStorage, OpenPolicy, MemoryMinimizedTreeStore>>::storage_powerbox(
     ///     MemoryStorage::new(), Arc::new(OpenPolicy), minimized_tree_store.clone(), spawner.clone(),
     /// );
@@ -481,8 +481,8 @@ where
             subscriptions,
             storage,
             nonce_tracker: Arc::new(nonce_cache),
-            reconnect_backoff: Arc::new(Mutex::new(Map::new())),
-            outgoing_subscriptions: Arc::new(Mutex::new(Map::new())),
+            reconnect_backoff: Arc::new(Mutex::new(Map::default())),
+            outgoing_subscriptions: Arc::new(Mutex::new(Map::default())),
             in_flight_fetches: Arc::default(),
             send_counter,
             manager_channel: manager_sender,
@@ -1201,7 +1201,7 @@ where
     {
         use crate::stored::{LoadError, StoredEvent, StoredItem};
         let mut updates = Async::start_stored(self.clone(), id, timeout, false);
-        let mut blobs = Map::new();
+        let mut blobs = Map::default();
         while let Some(event) = updates.next().await {
             match event {
                 Ok(StoredEvent::Item(StoredItem::Commit(item))) => {
@@ -2314,7 +2314,7 @@ where
             })
             .collect();
 
-        let mut out = Map::new();
+        let mut out = Map::default();
         while let Some(result) = set.next().await {
             match result {
                 Err(e) => {
@@ -2867,7 +2867,7 @@ where
                 if requested_commit_ids.is_empty() {
                     Map::default()
                 } else {
-                    let mut map = Map::new();
+                    let mut map = Map::default();
                     for vm in fetcher
                         .load_loose_commits()
                         .await
@@ -4372,8 +4372,8 @@ mod tests {
     async fn tree_is_reconstructable_from_storage_alone() -> TestResult {
         let minimized_tree_store =
             MemoryMinimizedTreeStore::from_map(BoundedShardedMap::with_key(0, 0));
-        let connections = Arc::new(Mutex::new(Map::new()));
-        let subscriptions = Arc::new(Mutex::new(Map::new()));
+        let connections = Arc::new(Mutex::new(Map::default()));
+        let subscriptions = Arc::new(Mutex::new(Map::default()));
         let storage = <Sendable as StorageTasks<
             MemoryStorage,
             OpenPolicy,

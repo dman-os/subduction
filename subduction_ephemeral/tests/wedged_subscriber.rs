@@ -204,7 +204,7 @@ async fn settle() {
 /// toward it must stop at the in-flight cap.
 #[tokio::test]
 async fn wedged_subscriber_does_not_stall_dispatch_and_is_capped() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _event_rx) = make_handler(connections.clone());
 
     let topic = Topic::new([0xAA; 32]);
@@ -279,7 +279,7 @@ async fn wedged_subscriber_does_not_stall_dispatch_and_is_capped() -> TestResult
 /// silently locks the peer out of ephemera.
 #[tokio::test]
 async fn cancelled_publish_does_not_leak_inflight_budget() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _event_rx) = make_handler(connections.clone());
 
     let topic = Topic::new([0xCC; 32]);
@@ -331,7 +331,7 @@ async fn cancelled_publish_does_not_leak_inflight_budget() -> TestResult {
 /// receives payloads again rather than being treated as still-at-cap.
 #[tokio::test]
 async fn disconnect_resets_inflight_accounting() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _event_rx) = make_handler(connections.clone());
 
     let topic = Topic::new([0xBB; 32]);

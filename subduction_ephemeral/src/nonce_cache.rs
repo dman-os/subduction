@@ -28,7 +28,7 @@ impl NonceBucket {
     #[allow(clippy::missing_const_for_fn)]
     fn new(now: TimestampSeconds) -> Self {
         Self {
-            nonces: Set::new(),
+            nonces: Set::default(),
             rotated_at: now,
         }
     }
@@ -59,7 +59,7 @@ impl EphemeralNonceCache {
     #[allow(clippy::missing_const_for_fn)]
     pub fn new(window_duration: Duration) -> Self {
         Self {
-            windows: Map::new(),
+            windows: Map::default(),
             window_duration,
         }
     }

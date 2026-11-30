@@ -222,7 +222,7 @@ where
     K: KeyhiveAccess<Async>,
     Async: FutureForm,
 {
-    let mut unreadable = Set::new();
+    let mut unreadable = Set::default();
     for (hash, bytes) in archives {
         tracing::debug!(hash = %hash.to_hex(), "ingesting archive");
         let ingested = keyhive
@@ -690,7 +690,7 @@ mod tests {
             ],
         )
         .await?;
-        assert_eq!(unreadable, Set::from([stale_archive]));
+        assert_eq!(unreadable, Set::from_iter([stale_archive]));
         let alice_id = keyhive_peer_id(&alice).to_identifier()?;
         assert!(KeyhiveAccess::<Local>::is_known_agent(&reloaded, alice_id).await?);
 
@@ -707,7 +707,7 @@ mod tests {
             .into_iter()
             .map(|(hash, _)| hash)
             .collect();
-        assert_eq!(raw_archives, Set::from([consolidated, stale_archive]));
+        assert_eq!(raw_archives, Set::from_iter([consolidated, stale_archive]));
 
         let raw_events: alloc::vec::Vec<StorageHash> =
             KeyhiveStorage::<Local>::load_events(&storage)

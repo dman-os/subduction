@@ -80,7 +80,7 @@ impl<Conn: Clone, Async: FutureForm, SendErr: core::error::Error> Default
     for PerSessionSync<Conn, Async, SendErr>
 {
     fn default() -> Self {
-        Self(Map::new())
+        Self(Map::default())
     }
 }
 

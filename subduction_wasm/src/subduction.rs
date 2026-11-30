@@ -160,8 +160,8 @@ impl Node {
 
         let runtime = Runtime::default();
         let spawner = runtime.spawner();
-        let connections = Arc::new(Mutex::new(Map::new()));
-        let subscriptions = Arc::new(Mutex::new(Map::new()));
+        let connections = Arc::new(Mutex::new(Map::default()));
+        let subscriptions = Arc::new(Mutex::new(Map::default()));
         let minimized_tree_store = WasmTreeStore::with_capacity(max_resident);
         let powerbox =
             <Local as StorageTasks<JsStorage, JsPolicy, WasmTreeStore>>::storage_powerbox(

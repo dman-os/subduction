@@ -59,7 +59,7 @@ fn ingest_automerge(doc: &Automerge, sedimentree_id: SedimentreeId) -> Result<In
 
     let mut fragments = Vec::with_capacity(cached.len());
     let mut blobs = Vec::with_capacity(cached.len() + loose.len());
-    let mut covered: Set<CommitId> = Set::new();
+    let mut covered: Set<CommitId> = Set::default();
     for (f, raw) in cached.iter().zip(cached_bytes) {
         for m in &f.members {
             covered.insert(CommitId::new(m.0));

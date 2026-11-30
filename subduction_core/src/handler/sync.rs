@@ -892,11 +892,11 @@ impl<
             // Byzantine duplicates (multiple payloads per id) resolve
             // first-loaded-wins — the same policy for commits and
             // fragments, in both the crossover and slow paths.
-            let mut commit_by_id: Map<CommitId, VerifiedMeta<LooseCommit>> = Map::new();
+            let mut commit_by_id: Map<CommitId, VerifiedMeta<LooseCommit>> = Map::default();
             for vm in verified_commits {
                 commit_by_id.entry(vm.payload().head()).or_insert(vm);
             }
-            let mut fragment_by_id: Map<CommitId, VerifiedMeta<Fragment>> = Map::new();
+            let mut fragment_by_id: Map<CommitId, VerifiedMeta<Fragment>> = Map::default();
             for vm in verified_fragments {
                 fragment_by_id.entry(vm.payload().head()).or_insert(vm);
             }
@@ -990,7 +990,7 @@ impl<
                     // Each table is scanned only when the diff actually wants
                     // something from it — a commit-only tree shouldn't pay a
                     // fragments scan (a directory walk on the fs backend).
-                    let mut commit_by_id: Map<CommitId, VerifiedMeta<LooseCommit>> = Map::new();
+                    let mut commit_by_id: Map<CommitId, VerifiedMeta<LooseCommit>> = Map::default();
                     if !wanted_commits.is_empty() {
                         for vm in fetcher
                             .load_loose_commits()
@@ -1004,7 +1004,7 @@ impl<
                         }
                     }
 
-                    let mut fragment_by_id: Map<CommitId, VerifiedMeta<Fragment>> = Map::new();
+                    let mut fragment_by_id: Map<CommitId, VerifiedMeta<Fragment>> = Map::default();
                     if !wanted_fragments.is_empty() {
                         for vm in fetcher.load_fragments().await.map_err(IoError::Storage)? {
                             let head = vm.payload().head();

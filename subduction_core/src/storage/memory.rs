@@ -44,7 +44,7 @@ impl<D: Ord + Hash, T: Schema + EncodeFields + DecodeFields> Sharded<D, T> {
     fn new() -> Self {
         Self {
             shards: (0..STORAGE_SHARDS)
-                .map(|_| RwLock::new(Map::new()))
+                .map(|_| RwLock::new(Map::default()))
                 .collect(),
         }
     }
@@ -116,7 +116,7 @@ impl MemoryStorage {
     pub fn new() -> Self {
         tracing::debug!("creating new in-memory storage");
         Self {
-            ids: Arc::new(Mutex::new(Set::new())),
+            ids: Arc::new(Mutex::new(Set::default())),
             commits: Arc::new(Sharded::new()),
             fragments: Arc::new(Sharded::new()),
             #[cfg(test)]

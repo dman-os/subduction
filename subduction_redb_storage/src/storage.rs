@@ -80,7 +80,7 @@ impl<Async: FutureForm> Storage<Async> for RedbStorage {
             self.with_db(|db, _blobs_dir| {
                 let txn = db.begin_read()?;
                 let table = txn.open_table(TREES)?;
-                let mut ids = Set::new();
+                let mut ids = Set::default();
                 for entry in table.iter()? {
                     let (key, _) = entry?;
                     ids.insert(SedimentreeId::new(*key.value()));

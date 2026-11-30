@@ -212,7 +212,7 @@ where
     futures::pin_mut!(rounds);
     let mut exhausted = false;
     let mut present = false;
-    let mut suppliers = Set::new();
+    let mut suppliers = Set::default();
     let mut ready = None;
     loop {
         yield_once().await;

@@ -161,8 +161,8 @@ impl CommitDag {
         // We keep G and H (not in any range), and B and I (in a range
         // not covered by any fragment we have). We drop everything in
         // the A-covered and F-covered ranges.
-        let mut commits_to_ranges = Map::new();
-        let mut rangeless_commits = Set::new();
+        let mut commits_to_ranges = Map::default();
+        let mut rangeless_commits = Set::default();
 
         let mut tips = self.tips().collect::<Vec<_>>();
         tips.sort_by_key(|idx| {
@@ -173,7 +173,7 @@ impl CommitDag {
         // Carry the range head along each ancestry path. A boundary on
         // one branch must not become the range head for a sibling branch
         // visited later by DFS. Preserve distinct ranges at merges too.
-        let mut visited = Set::new();
+        let mut visited = Set::default();
         let mut stack: Vec<_> = tips.into_iter().map(|tip| (tip, None)).collect();
         while let Some((node_idx, mut range_head)) = stack.pop() {
             #[allow(clippy::expect_used)]
@@ -204,8 +204,8 @@ impl CommitDag {
         // head; those need independent coverage from another fragment.
         // Range heads are full `CommitId`s; checkpoints are truncated,
         // so we collect both forms.
-        let mut covered_range_heads: Set<CommitId> = Set::new();
-        let mut covered_checkpoints: Set<Checkpoint> = Set::new();
+        let mut covered_range_heads: Set<CommitId> = Set::default();
+        let mut covered_checkpoints: Set<Checkpoint> = Set::default();
         for f in fragments {
             covered_range_heads.insert(f.head());
             covered_checkpoints.extend(f.checkpoints().iter().copied());
@@ -337,7 +337,7 @@ mod tests {
 
     impl MockDepthMetric {
         fn new() -> Self {
-            Self { depths: Map::new() }
+            Self { depths: Map::default() }
         }
 
         fn set_depth(&mut self, id: CommitId, depth: Depth) {
@@ -373,7 +373,7 @@ mod tests {
 
         // With no fragments, simplify keeps boundary commits + heads
         // Both a and b should remain (a is boundary, b would be pruned but there's no fragment)
-        assert_eq!(simplified, Set::from([a_id, b_id]));
+        assert_eq!(simplified, Set::from_iter([a_id, b_id]));
     }
 
     /// Two consecutive boundary commits (both with nonzero depth).
@@ -397,7 +397,7 @@ mod tests {
         let simplified = dag.simplify(&[], &depth_metric);
 
         // Both are boundary commits, both remain
-        assert_eq!(simplified, Set::from([a_id, b_id]));
+        assert_eq!(simplified, Set::from_iter([a_id, b_id]));
     }
 
     #[test]
@@ -417,7 +417,7 @@ mod tests {
 
         assert_eq!(
             dag.parents_of_id(c_id).collect::<Set<_>>(),
-            Set::from([a_id, b_id])
+            Set::from_iter([a_id, b_id])
         );
     }
 

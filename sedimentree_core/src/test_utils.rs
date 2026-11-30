@@ -134,7 +134,7 @@ impl MockDepthMetric {
     /// Create a new empty mock depth metric.
     #[must_use]
     pub fn new() -> Self {
-        Self { depths: Map::new() }
+        Self { depths: Map::default() }
     }
 
     /// Set the depth for a specific identifier.
@@ -201,7 +201,7 @@ impl TestGraph {
         let sedimentree_id = SedimentreeId::new(bytes);
 
         // Build parent relationships by name first
-        let mut parents_by_name: Map<String, Vec<String>> = Map::new();
+        let mut parents_by_name: Map<String, Vec<String>> = Map::default();
         for (parent_name, child_name) in edges {
             parents_by_name
                 .entry((*child_name).to_string())
@@ -212,8 +212,8 @@ impl TestGraph {
         // Create commits in topological order (nodes with no parents first)
         // For simplicity, we'll create all commits with empty parents first,
         // then update with actual parent identifiers
-        let mut commits: Map<String, LooseCommit> = Map::new();
-        let mut ids: Map<String, CommitId> = Map::new();
+        let mut commits: Map<String, LooseCommit> = Map::default();
+        let mut ids: Map<String, CommitId> = Map::default();
         let mut depth_metric = MockDepthMetric::new();
 
         // First pass: generate unique CommitIds for each node

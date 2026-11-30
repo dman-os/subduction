@@ -30,7 +30,7 @@ fn run_fragment_store(
     head_names: &[&str],
 ) -> (Vec<FragmentState<Set<CommitId>>>, Known) {
     let heads: Vec<CommitId> = head_names.iter().map(|n| graph.node_hash(n)).collect();
-    let mut known: Known = Map::new();
+    let mut known: Known = Map::default();
     let fresh = graph
         .build_fragment_store(&heads, &mut known, graph.depth_metric())
         .expect("build_fragment_store");
@@ -52,7 +52,7 @@ fn run_fragment_store_par(
     head_names: &[&str],
 ) -> (Vec<FragmentState<Set<CommitId>>>, Known) {
     let heads: Vec<CommitId> = head_names.iter().map(|n| graph.node_hash(n)).collect();
-    let mut known: Known = Map::new();
+    let mut known: Known = Map::default();
     let fresh = graph
         .build_fragment_store_par(&heads, &mut known, graph.depth_metric())
         .expect("build_fragment_store_par");
@@ -465,7 +465,7 @@ fn second_call_produces_no_new_fragments() {
     );
 
     let heads: Vec<CommitId> = vec![graph.node_hash("e")];
-    let mut known: Known = Map::new();
+    let mut known: Known = Map::default();
 
     let first = graph
         .build_fragment_store(&heads, &mut known, graph.depth_metric())

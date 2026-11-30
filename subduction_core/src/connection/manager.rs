@@ -295,7 +295,7 @@ impl<Async: FutureForm, Conn, WireMsg: Encode + Decode> RunManager<Conn, WireMsg
             // Per-peer dispatch semaphores, shared across a peer's connections.
             // Owned by this single command loop, so no extra synchronization is
             // needed; spawned `connection_loop`s only hold an `Arc` clone.
-            let mut dispatch_registry: Map<PeerId, Weak<Semaphore>> = Map::new();
+            let mut dispatch_registry: Map<PeerId, Weak<Semaphore>> = Map::default();
 
             while let Ok(cmd) = manager.commands.recv().await {
                 match cmd {

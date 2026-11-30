@@ -674,9 +674,9 @@ impl<Sign, Sp, Store, Policy, Timer, Metric: DepthMetric, HeadsObserver: RemoteH
         let minimized_tree_store = self.minimized_tree_store;
 
         let connections: Arc<Mutex<Map<Session, NonEmpty<Authenticated<Conn, Async>>>>> =
-            Arc::new(Mutex::new(Map::new()));
+            Arc::new(Mutex::new(Map::default()));
         let subscriptions: Arc<Mutex<Map<SedimentreeId, Set<Session>>>> =
-            Arc::new(Mutex::new(Map::new()));
+            Arc::new(Mutex::new(Map::default()));
         let nonce_cache = self.nonce_cache.unwrap_or_default();
 
         let storage = Async::storage_powerbox(
@@ -801,9 +801,9 @@ impl<Sign, Sp, Store, Policy, Timer, Metric: DepthMetric, Trees>
         let minimized_tree_store = self.minimized_tree_store;
 
         let connections: Arc<Mutex<Map<Session, NonEmpty<Authenticated<Conn, Async>>>>> =
-            Arc::new(Mutex::new(Map::new()));
+            Arc::new(Mutex::new(Map::default()));
         let subscriptions: Arc<Mutex<Map<SedimentreeId, Set<Session>>>> =
-            Arc::new(Mutex::new(Map::new()));
+            Arc::new(Mutex::new(Map::default()));
         let nonce_cache = self.nonce_cache.unwrap_or_default();
 
         let storage = Async::storage_powerbox(
@@ -929,9 +929,9 @@ impl<Sign, Sp, Store, Policy, Timer, Metric: DepthMetric, HeadsObserver: RemoteH
         let minimized_tree_store = self.minimized_tree_store;
 
         let connections: Arc<Mutex<Map<Session, NonEmpty<Authenticated<Conn, Async>>>>> =
-            Arc::new(Mutex::new(Map::new()));
+            Arc::new(Mutex::new(Map::default()));
         let subscriptions: Arc<Mutex<Map<SedimentreeId, Set<Session>>>> =
-            Arc::new(Mutex::new(Map::new()));
+            Arc::new(Mutex::new(Map::default()));
         let nonce_cache = self.nonce_cache.unwrap_or_default();
 
         let storage = Async::storage_powerbox(

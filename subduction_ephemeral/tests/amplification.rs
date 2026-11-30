@@ -169,7 +169,7 @@ async fn setup_publishing_server() -> (
     EphHandle,
     EphemeralMessage,
 ) {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, event_rx) = make_open_handler(connections.clone());
 
     let topic = Topic::new([0x42; 32]);
@@ -271,7 +271,7 @@ async fn publish_bounce_back_triggers_re_fanout_to_other_subscribers() -> TestRe
 /// regardless of which relay is the latest hop.
 #[tokio::test]
 async fn server_dedupes_same_message_arriving_via_two_relays() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, event_rx) = make_open_handler(connections.clone());
 
     let topic = Topic::new([0x77; 32]);
@@ -340,9 +340,9 @@ async fn server_dedupes_same_message_arriving_via_two_relays() -> TestResult {
 #[tokio::test]
 async fn triangle_topology_does_not_exponentially_amplify() -> TestResult {
     // Each server has its own connections map + handler.
-    let conns1: Connections = Arc::new(Mutex::new(Map::new()));
-    let conns2: Connections = Arc::new(Mutex::new(Map::new()));
-    let conns3: Connections = Arc::new(Mutex::new(Map::new()));
+    let conns1: Connections = Arc::new(Mutex::new(Map::default()));
+    let conns2: Connections = Arc::new(Mutex::new(Map::default()));
+    let conns3: Connections = Arc::new(Mutex::new(Map::default()));
 
     let (h1, _rx1) = make_open_handler(conns1.clone());
     let (h2, rx2) = make_open_handler(conns2.clone());
@@ -489,7 +489,7 @@ async fn triangle_topology_does_not_exponentially_amplify() -> TestResult {
 /// the cache regardless of which peer it arrives through.
 #[tokio::test]
 async fn relay_does_not_refanout_after_seeing_its_own_outbound_come_back() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _rx) = make_open_handler(connections.clone());
 
     let topic = Topic::new([0x99; 32]);
@@ -579,7 +579,7 @@ fn first_ephemeral(msgs: Vec<EphemeralMessage>) -> Option<EphemeralMessage> {
 /// No callback re-fire, no fan-out, no panic on the bad signature.
 #[tokio::test]
 async fn cross_edge_duplicate_with_corrupted_signature_is_dropped_silently() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, event_rx) = make_open_handler(connections.clone());
 
     let topic = Topic::new([0xAB; 32]);

@@ -98,12 +98,12 @@ pub(crate) async fn recv_batch_sync_response<
         "received batch sync response"
     );
 
-    let mut putter_cache: Map<PeerId, Putter<Async, Store>> = Map::new();
+    let mut putter_cache: Map<PeerId, Putter<Async, Store>> = Map::default();
 
     // Collect verified commits and fragments grouped by author,
     // so we can call save_batch once per author instead of once per item.
-    let mut commits_by_author: Map<PeerId, Vec<VerifiedMeta<LooseCommit>>> = Map::new();
-    let mut fragments_by_author: Map<PeerId, Vec<VerifiedMeta<Fragment>>> = Map::new();
+    let mut commits_by_author: Map<PeerId, Vec<VerifiedMeta<LooseCommit>>> = Map::default();
+    let mut fragments_by_author: Map<PeerId, Vec<VerifiedMeta<Fragment>>> = Map::default();
 
     for (signed_commit, blob) in diff.missing_commits {
         let verified = match signed_commit.try_verify() {

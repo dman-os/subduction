@@ -131,8 +131,8 @@ impl MemoryKeyhiveStorage {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            archives: Arc::new(Mutex::new(Map::new())),
-            events: Arc::new(Mutex::new(Map::new())),
+            archives: Arc::new(Mutex::new(Map::default())),
+            events: Arc::new(Mutex::new(Map::default())),
         }
     }
 }

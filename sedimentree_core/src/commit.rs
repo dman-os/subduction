@@ -95,10 +95,10 @@ pub trait CommitStore<'a> {
             return Err(FragmentError::DepthZeroHead(head_id));
         }
 
-        let mut visited: Set<CommitId> = Set::from([head_id]);
-        let mut members: Set<CommitId> = Set::from([head_id]);
-        let mut boundary: Map<CommitId, Self::Node> = Map::new();
-        let mut checkpoints: Set<CommitId> = Set::new();
+        let mut visited: Set<CommitId> = Set::from_iter([head_id]);
+        let mut members: Set<CommitId> = Set::from_iter([head_id]);
+        let mut boundary: Map<CommitId, Self::Node> = Map::default();
+        let mut checkpoints: Set<CommitId> = Set::default();
 
         let head_node = self
             .lookup(head_id)
@@ -175,7 +175,7 @@ pub trait CommitStore<'a> {
     ) -> Result<Vec<&'b FragmentState<Self::Node>>, FragmentError<'a, Self>> {
         let mut fresh_heads: Vec<CommitId> = Vec::new();
         let mut queue = head_ids.to_vec();
-        let mut visited: Set<CommitId> = Set::new();
+        let mut visited: Set<CommitId> = Set::default();
 
         while let Some(head) = queue.pop() {
             if !visited.insert(head) {
@@ -297,7 +297,7 @@ pub trait CommitStore<'a> {
             // Walk past depth-0 commits (loose commits, not fragment heads)
             // to discover their deeper-depth parents.
             {
-                let mut visited_d0: Set<CommitId> = Set::new();
+                let mut visited_d0: Set<CommitId> = Set::default();
                 let mut pending: Vec<CommitId> = Vec::new();
                 horizon.retain(|&h| {
                     if strategy.to_depth(h).is_boundary() {
@@ -502,8 +502,8 @@ impl<T> FragmentState<T> {
         &self,
         known: &Map<CommitId, FragmentState<T>>,
     ) -> Set<CommitId> {
-        let mut acc: Set<CommitId> = Set::new();
-        let mut seen: Set<CommitId> = Set::new();
+        let mut acc: Set<CommitId> = Set::default();
+        let mut seen: Set<CommitId> = Set::default();
         let mut to_visit: Vec<CommitId> = self.boundary.keys().copied().collect();
 
         while let Some(b) = to_visit.pop() {

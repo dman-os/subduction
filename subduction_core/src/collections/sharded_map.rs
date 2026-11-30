@@ -84,7 +84,7 @@ impl<K: Hash + Ord, V, const N: usize> ShardedMap<K, V, N> {
     #[must_use]
     pub fn with_key(key0: u64, key1: u64) -> Self {
         Self {
-            shards: core::array::from_fn(|_| Arc::new(Mutex::new(Map::new()))),
+            shards: core::array::from_fn(|_| Arc::new(Mutex::new(Map::default()))),
             key0,
             key1,
         }

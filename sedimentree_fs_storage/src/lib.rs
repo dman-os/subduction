@@ -695,7 +695,7 @@ impl FsStorage {
 
     fn load_tree_ids(root: &Path) -> Set<SedimentreeId> {
         let trees_dir = root.join("trees");
-        let mut ids = Set::new();
+        let mut ids = Set::default();
 
         // Two-level walk: trees/{bucket}/{leaf}. The bucket is the first
         // `TREE_BUCKET_PREFIX_BYTES` of the id (hex-encoded), the leaf is the
@@ -1039,7 +1039,7 @@ impl Storage<Sendable> for FsStorage {
             tracing::trace!(?sedimentree_id, "FsStorage::list_commit_ids");
 
             let commits_dir = self.commits_dir(sedimentree_id);
-            let mut ids = Set::new();
+            let mut ids = Set::default();
 
             let mut entries = match tokio::fs::read_dir(&commits_dir).await {
                 Ok(e) => e,
@@ -1245,7 +1245,7 @@ impl Storage<Sendable> for FsStorage {
             tracing::trace!(?sedimentree_id, "FsStorage::list_fragment_ids");
 
             let fragments_dir = self.fragments_dir(sedimentree_id);
-            let mut ids = Set::new();
+            let mut ids = Set::default();
 
             let mut entries = match tokio::fs::read_dir(&fragments_dir).await {
                 Ok(e) => e,

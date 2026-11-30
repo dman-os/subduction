@@ -188,7 +188,7 @@ pub trait SendPushes<Conn, WireMsg: Encode + Decode>: FutureForm + Sized {
 impl<Async: FutureForm, Conn, WireMsg: Encode + Decode> SendPushes<Conn, WireMsg> for Async {
     fn send_pushes(pushes: Pushes<Conn, Self, WireMsg>) -> Self::Future<'static, ()> {
         Async::from_future(async move {
-            let mut by_peer: Map<PeerId, Pushes<Conn, Self, WireMsg>> = Map::new();
+            let mut by_peer: Map<PeerId, Pushes<Conn, Self, WireMsg>> = Map::default();
             for (conn, msg) in pushes {
                 by_peer.entry(conn.peer_id()).or_default().push((conn, msg));
             }
@@ -291,8 +291,8 @@ mod tests {
 
                 assert_eq!(pushes.len(), peers.len() * n_items);
 
-                let mut last: Map<PeerId, u64> = Map::new();
-                let mut seen: Set<(PeerId, CommitId)> = Set::new();
+                let mut last: Map<PeerId, u64> = Map::default();
+                let mut seen: Set<(PeerId, CommitId)> = Set::default();
                 for (conn, msg) in &pushes {
                     let SyncMessage::LooseCommit {
                         id: got_id,

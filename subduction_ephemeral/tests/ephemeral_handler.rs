@@ -126,7 +126,7 @@ fn make_signer() -> MemorySigner {
 
 #[tokio::test]
 async fn subscribe_adds_peer() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _rx) = make_open_handler(connections.clone());
     let (auth, handle) = register_peer(&connections, peer(1)).await;
 
@@ -165,7 +165,7 @@ async fn subscribe_adds_peer() -> TestResult {
 
 #[tokio::test]
 async fn unsubscribe_removes_peer() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _rx) = make_open_handler(connections.clone());
     let (auth_a, handle_a) = register_peer(&connections, peer(1)).await;
     let (auth_b, _handle_b) = register_peer(&connections, peer(2)).await;
@@ -199,7 +199,7 @@ async fn unsubscribe_removes_peer() -> TestResult {
 
 #[tokio::test]
 async fn subscribe_multiple_topics() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _rx) = make_open_handler(connections.clone());
     let (auth_a, handle_a) = register_peer(&connections, peer(1)).await;
     let (auth_b, _handle_b) = register_peer(&connections, peer(2)).await;
@@ -234,7 +234,7 @@ async fn subscribe_multiple_topics() -> TestResult {
 
 #[tokio::test]
 async fn fan_out_excludes_sender() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _rx) = make_open_handler(connections.clone());
     let (auth_a, handle_a) = register_peer(&connections, peer(1)).await;
 
@@ -259,7 +259,7 @@ async fn fan_out_excludes_sender() -> TestResult {
 
 #[tokio::test]
 async fn fan_out_to_multiple_subscribers() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _rx) = make_open_handler(connections.clone());
 
     let (auth_a, handle_a) = register_peer(&connections, peer(1)).await;
@@ -308,7 +308,7 @@ async fn fan_out_to_multiple_subscribers() -> TestResult {
 
 #[tokio::test]
 async fn callback_channel_receives_event() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, event_rx) = make_open_handler(connections.clone());
     let (auth_a, _handle_a) = register_peer(&connections, peer(1)).await;
 
@@ -331,7 +331,7 @@ async fn callback_channel_receives_event() -> TestResult {
 
 #[tokio::test]
 async fn inbound_payload_too_large_dropped() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, event_rx) = make_small_payload_handler(connections.clone(), 10);
     let (auth_a, _handle_a) = register_peer(&connections, peer(1)).await;
 
@@ -347,7 +347,7 @@ async fn inbound_payload_too_large_dropped() -> TestResult {
 
 #[tokio::test]
 async fn publish_api_payload_too_large_dropped() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _rx) = make_small_payload_handler(connections.clone(), 10);
     let (auth_a, handle_a) = register_peer(&connections, peer(1)).await;
 
@@ -375,7 +375,7 @@ async fn publish_api_payload_too_large_dropped() -> TestResult {
 
 #[tokio::test]
 async fn disconnect_cleans_all_subscriptions() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _rx) = make_open_handler(connections.clone());
     let (auth_a, handle_a) = register_peer(&connections, peer(1)).await;
     let (auth_b, _handle_b) = register_peer(&connections, peer(2)).await;
@@ -412,7 +412,7 @@ async fn disconnect_cleans_all_subscriptions() -> TestResult {
 
 #[tokio::test]
 async fn publish_api_sends_to_subscribers() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _rx) = make_open_handler(connections.clone());
     let (auth_a, handle_a) = register_peer(&connections, peer(1)).await;
 
@@ -496,7 +496,7 @@ mod deny_policy {
 
 #[tokio::test]
 async fn subscribe_rejected_by_policy() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _rx) = EphemeralHandler::new(
         connections.clone(),
         deny_policy::DenyAll,
@@ -537,7 +537,7 @@ async fn subscribe_rejected_by_policy() -> TestResult {
 
 #[tokio::test]
 async fn publish_rejected_by_policy_no_callback() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, event_rx) = EphemeralHandler::new(
         connections.clone(),
         deny_policy::DenyAll,
@@ -565,7 +565,7 @@ async fn publish_rejected_by_policy_no_callback() -> TestResult {
 
 #[tokio::test]
 async fn subscribe_rejected_message_is_noop() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _rx) = make_open_handler(connections.clone());
     let (auth, _handle) = register_peer(&connections, peer(1)).await;
 
@@ -606,9 +606,9 @@ async fn subscribe_rejected_message_is_noop() -> TestResult {
 #[tokio::test]
 async fn gossip_terminates_in_ring_topology() -> TestResult {
     // Each node has its own connections map and handler.
-    let conns_a: Connections = Arc::new(Mutex::new(Map::new()));
-    let conns_b: Connections = Arc::new(Mutex::new(Map::new()));
-    let conns_c: Connections = Arc::new(Mutex::new(Map::new()));
+    let conns_a: Connections = Arc::new(Mutex::new(Map::default()));
+    let conns_b: Connections = Arc::new(Mutex::new(Map::default()));
+    let conns_c: Connections = Arc::new(Mutex::new(Map::default()));
 
     let (handler_a, event_rx_a) = make_open_handler(conns_a.clone());
     let (handler_b, event_rx_b) = make_open_handler(conns_b.clone());
@@ -735,10 +735,10 @@ async fn gossip_terminates_in_ring_topology() -> TestResult {
 /// not loop indefinitely.
 #[tokio::test]
 async fn gossip_terminates_with_nonce_dedup_across_multiple_hops() -> TestResult {
-    let conns_a: Connections = Arc::new(Mutex::new(Map::new()));
-    let conns_b: Connections = Arc::new(Mutex::new(Map::new()));
-    let conns_c: Connections = Arc::new(Mutex::new(Map::new()));
-    let conns_d: Connections = Arc::new(Mutex::new(Map::new()));
+    let conns_a: Connections = Arc::new(Mutex::new(Map::default()));
+    let conns_b: Connections = Arc::new(Mutex::new(Map::default()));
+    let conns_c: Connections = Arc::new(Mutex::new(Map::default()));
+    let conns_d: Connections = Arc::new(Mutex::new(Map::default()));
 
     let (handler_a, _event_rx_a) = make_open_handler(conns_a.clone());
     let (handler_b, event_rx_b) = make_open_handler(conns_b.clone());
@@ -872,7 +872,7 @@ async fn gossip_terminates_with_nonce_dedup_across_multiple_hops() -> TestResult
 /// The callback channel should receive nothing, and no fan-out should occur.
 #[tokio::test]
 async fn invalid_signature_is_dropped() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, event_rx) = make_open_handler(connections.clone());
 
     // Peer A sends the message, Peer B is a subscriber.
@@ -941,7 +941,7 @@ async fn invalid_signature_is_dropped() -> TestResult {
 /// should be dropped by the handler.
 #[tokio::test]
 async fn stale_timestamp_is_dropped() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, event_rx) = make_open_handler(connections.clone());
     let (auth_a, _handle_a) = register_peer(&connections, peer(1)).await;
 
@@ -975,7 +975,7 @@ async fn stale_timestamp_is_dropped() -> TestResult {
 /// A message with a duplicate nonce should be dropped on the second delivery.
 #[tokio::test]
 async fn duplicate_nonce_is_dropped() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, event_rx) = make_open_handler(connections.clone());
     let (auth_a, _handle_a) = register_peer(&connections, peer(1)).await;
 
@@ -1027,7 +1027,7 @@ async fn duplicate_nonce_is_dropped() -> TestResult {
 /// `max_message_age` are rejected just like stale ones.
 #[tokio::test]
 async fn future_timestamp_is_dropped() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, event_rx) = make_open_handler(connections.clone());
     let (auth_a, _handle_a) = register_peer(&connections, peer(1)).await;
 
@@ -1059,7 +1059,7 @@ async fn future_timestamp_is_dropped() -> TestResult {
 /// _accepted_ — the handler uses strict greater-than (`>`), not `>=`.
 #[tokio::test]
 async fn timestamp_exactly_at_boundary_is_accepted() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, event_rx) = make_open_handler(connections.clone());
     let (auth_a, _handle_a) = register_peer(&connections, peer(1)).await;
 
@@ -1088,7 +1088,7 @@ async fn timestamp_exactly_at_boundary_is_accepted() -> TestResult {
 /// A message one second past the boundary (31s old) should be dropped.
 #[tokio::test]
 async fn timestamp_one_past_boundary_is_dropped() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, event_rx) = make_open_handler(connections.clone());
     let (auth_a, _handle_a) = register_peer(&connections, peer(1)).await;
 
@@ -1122,7 +1122,7 @@ async fn timestamp_one_past_boundary_is_dropped() -> TestResult {
 #[tokio::test]
 async fn payload_exactly_at_max_is_accepted() -> TestResult {
     let max = 64;
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, event_rx) = make_small_payload_handler(connections.clone(), max);
     let (auth_a, _handle_a) = register_peer(&connections, peer(1)).await;
 
@@ -1154,7 +1154,7 @@ async fn payload_exactly_at_max_is_accepted() -> TestResult {
 /// not collide.
 #[tokio::test]
 async fn same_nonce_different_originator_both_accepted() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, event_rx) = make_open_handler(connections.clone());
     let (auth_a, _handle_a) = register_peer(&connections, peer(1)).await;
     let (auth_b, _handle_b) = register_peer(&connections, peer(2)).await;
@@ -1205,7 +1205,7 @@ async fn same_nonce_different_originator_both_accepted() -> TestResult {
 /// disconnect + reconnect.
 #[tokio::test]
 async fn disconnect_clears_nonce_cache() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, event_rx) = make_open_handler(connections.clone());
 
     let signer = make_signer();
@@ -1261,7 +1261,7 @@ async fn disconnect_clears_nonce_cache() -> TestResult {
 /// Disconnecting a peer that has no subscriptions is a silent no-op.
 #[tokio::test]
 async fn disconnect_unsubscribed_peer_is_noop() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _event_rx) = make_open_handler(connections.clone());
     let (_auth, _handle) = register_peer(&connections, peer(1)).await;
 
@@ -1281,7 +1281,7 @@ async fn disconnect_unsubscribed_peer_is_noop() -> TestResult {
 /// After disconnecting peer A, peer B's subscriptions remain intact.
 #[tokio::test]
 async fn disconnect_does_not_affect_other_peers() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _event_rx) = make_open_handler(connections.clone());
     let (auth_a, _handle_a) = register_peer(&connections, peer(1)).await;
     let (auth_b, handle_b) = register_peer(&connections, peer(2)).await;
@@ -1326,7 +1326,7 @@ async fn disconnect_does_not_affect_other_peers() -> TestResult {
 /// Subscribing to the same topic twice should not cause duplicate delivery.
 #[tokio::test]
 async fn double_subscribe_is_idempotent() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _event_rx) = make_open_handler(connections.clone());
     let (auth_a, handle_a) = register_peer(&connections, peer(1)).await;
 
@@ -1370,7 +1370,7 @@ async fn double_subscribe_is_idempotent() -> TestResult {
 /// Unsubscribing from a topic the peer never subscribed to is a no-op.
 #[tokio::test]
 async fn unsubscribe_never_subscribed_is_noop() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _event_rx) = make_open_handler(connections.clone());
     let (auth_a, _handle_a) = register_peer(&connections, peer(1)).await;
 
@@ -1391,7 +1391,7 @@ async fn unsubscribe_never_subscribed_is_noop() -> TestResult {
 /// receives messages.
 #[tokio::test]
 async fn partial_unsubscribe_preserves_remaining() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _event_rx) = make_open_handler(connections.clone());
     let (auth_a, handle_a) = register_peer(&connections, peer(1)).await;
 
@@ -1447,7 +1447,7 @@ async fn partial_unsubscribe_preserves_remaining() -> TestResult {
 /// After disconnect and reconnect, re-subscribing should work cleanly.
 #[tokio::test]
 async fn subscribe_after_reconnect() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _event_rx) = make_open_handler(connections.clone());
 
     let topic = Topic::new([0xAA; 32]);
@@ -1500,7 +1500,7 @@ async fn subscribe_after_reconnect() -> TestResult {
 /// Messages on topic X should not leak to subscribers of topic Y.
 #[tokio::test]
 async fn fan_out_does_not_leak_across_topics() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _event_rx) = make_open_handler(connections.clone());
 
     let topic_x = Topic::new([0x01; 32]);
@@ -1539,7 +1539,7 @@ async fn fan_out_does_not_leak_across_topics() -> TestResult {
 /// A peer with two connections should receive fan-out on both.
 #[tokio::test]
 async fn fan_out_to_multiple_connections_per_peer() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _event_rx) = make_open_handler(connections.clone());
 
     let topic = Topic::new([0xAA; 32]);
@@ -1605,7 +1605,7 @@ async fn fan_out_to_multiple_connections_per_peer() -> TestResult {
 /// still completes fan-out to subscribers.
 #[tokio::test]
 async fn callback_channel_full_still_fans_out() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
 
     // Create a handler with channel_capacity = 1.
     let config = EphemeralConfig {
@@ -1744,7 +1744,7 @@ mod selective_policy {
 /// peer(1) should receive messages; peer(2) should not.
 #[tokio::test]
 async fn partial_policy_selective_subscribe() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _event_rx) = EphemeralHandler::new(
         connections.clone(),
         selective_policy::AllowPeer1Only,
@@ -1813,7 +1813,7 @@ async fn partial_policy_selective_subscribe() -> TestResult {
 /// `subscribe()` should send a Subscribe message to all connected peers.
 #[tokio::test]
 async fn subscribe_api_sends_to_all_peers() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _event_rx) = make_open_handler(connections.clone());
 
     let topic = Topic::new([0xAA; 32]);
@@ -1839,7 +1839,7 @@ async fn subscribe_api_sends_to_all_peers() -> TestResult {
 /// `unsubscribe()` should send an Unsubscribe message to all connected peers.
 #[tokio::test]
 async fn unsubscribe_api_sends_to_all_peers() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _event_rx) = make_open_handler(connections.clone());
 
     let topic = Topic::new([0xAA; 32]);
@@ -1867,7 +1867,7 @@ async fn unsubscribe_api_sends_to_all_peers() -> TestResult {
 /// `subscribe_peer()` sends current outgoing subscriptions to a specific peer.
 #[tokio::test]
 async fn subscribe_peer_sends_outgoing_subscriptions() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _event_rx) = make_open_handler(connections.clone());
 
     let topic = Topic::new([0xAA; 32]);
@@ -1894,7 +1894,7 @@ async fn subscribe_peer_sends_outgoing_subscriptions() -> TestResult {
 /// `subscribe_peer()` with no outgoing subscriptions is a no-op.
 #[tokio::test]
 async fn subscribe_peer_no_outgoing_is_noop() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _event_rx) = make_open_handler(connections.clone());
 
     let (_auth_a, handle_a) = register_peer(&connections, peer(1)).await;
@@ -1919,7 +1919,7 @@ async fn subscribe_peer_no_outgoing_is_noop() -> TestResult {
 /// sends to all connected peers (not just inbound subscribers).
 #[tokio::test]
 async fn publish_sends_to_outgoing_subscription_peers() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _event_rx) = make_open_handler(connections.clone());
 
     let topic = Topic::new([0xAA; 32]);
@@ -1951,7 +1951,7 @@ async fn publish_sends_to_outgoing_subscription_peers() -> TestResult {
 /// `publish()` with no subscribers (inbound or outgoing) is a silent no-op.
 #[tokio::test]
 async fn publish_no_subscribers_is_noop() -> TestResult {
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _event_rx) = make_open_handler(connections.clone());
 
     let signer = make_signer();
@@ -2024,7 +2024,7 @@ mod switch_policy {
 async fn a_refused_subscription_is_admitted_when_reevaluated_after_the_policy_allows_it()
 -> TestResult {
     let switch = switch_policy::Switch::default();
-    let connections: Connections = Arc::new(Mutex::new(Map::new()));
+    let connections: Connections = Arc::new(Mutex::new(Map::default()));
     let (handler, _rx) = EphemeralHandler::new(
         connections.clone(),
         switch.clone(),

@@ -174,9 +174,9 @@ impl<Async: FutureForm, Conn: Clone + 'static, E: EphemeralPolicy<Async>, Clk: C
         let (tx, rx) = async_channel::bounded(config.channel_capacity);
 
         let handler = Self {
-            ephemeral_subscriptions: Arc::new(Mutex::new(Map::new())),
-            refused_subscriptions: Arc::new(Mutex::new(Map::new())),
-            outgoing_subscriptions: Arc::new(Mutex::new(Set::new())),
+            ephemeral_subscriptions: Arc::new(Mutex::new(Map::default())),
+            refused_subscriptions: Arc::new(Mutex::new(Map::default())),
+            outgoing_subscriptions: Arc::new(Mutex::new(Set::default())),
             connections,
             policy,
             callback_tx: tx,
@@ -187,7 +187,7 @@ impl<Async: FutureForm, Conn: Clone + 'static, E: EphemeralPolicy<Async>, Clk: C
                 config.nonce_window_duration,
             ))),
             spawner,
-            inflight_sends: Arc::new(Mutex::new(Map::new())),
+            inflight_sends: Arc::new(Mutex::new(Map::default())),
         };
 
         (handler, rx)

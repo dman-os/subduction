@@ -117,7 +117,7 @@ impl Multiplexer {
                 getrandom::getrandom(&mut buf).expect("RNG unavailable");
                 u64::from_be_bytes(buf)
             }),
-            pending: Mutex::new(Map::new()),
+            pending: Mutex::new(Map::default()),
             closed: AtomicBool::new(false),
             default_roundtrip_timeout,
         }

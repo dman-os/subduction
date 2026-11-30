@@ -85,7 +85,7 @@ impl<R: RemoteHeadsObserver> FilteredHeadsNotifier<R> {
     pub fn new(observer: R) -> Self {
         Self {
             observer,
-            recv_counter: Arc::new(Mutex::new(Map::new())),
+            recv_counter: Arc::new(Mutex::new(Map::default())),
         }
     }
 

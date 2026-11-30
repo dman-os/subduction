@@ -63,7 +63,7 @@ impl PeerCounter {
     #[must_use]
     pub fn with_seed(seed: fn() -> u64) -> Self {
         Self(Arc::new(Inner {
-            counters: Mutex::new(Map::new()),
+            counters: Mutex::new(Map::default()),
             seed,
         }))
     }

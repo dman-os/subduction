@@ -13,6 +13,7 @@ use subduction_core::{
         message::{BatchSyncRequest, BatchSyncResponse, RequestId, SyncMessage, SyncResult},
         test_utils::ChannelTransport,
     },
+    entropy::Entropy,
     multiplexer::Multiplexer,
     peer::id::PeerId,
     remote_heads::RemoteHeads,
@@ -51,14 +52,14 @@ mod multiplexer {
 
     #[test]
     fn next_request_id_uses_peer_id() {
-        let mux = Multiplexer::new(test_peer_id(), Duration::from_secs(30));
+        let mux = Multiplexer::new(test_peer_id(), Duration::from_secs(30), &Entropy::default());
         let id = mux.next_request_id();
         assert_eq!(id.requestor, test_peer_id());
     }
 
     #[test]
     fn next_request_id_increments() {
-        let mux = Multiplexer::new(test_peer_id(), Duration::from_secs(30));
+        let mux = Multiplexer::new(test_peer_id(), Duration::from_secs(30), &Entropy::default());
         let id1 = mux.next_request_id();
         let id2 = mux.next_request_id();
         let id3 = mux.next_request_id();
@@ -68,14 +69,14 @@ mod multiplexer {
 
     #[test]
     fn different_instances_have_different_starting_nonces() {
-        let mux1 = Multiplexer::new(test_peer_id(), Duration::from_secs(30));
-        let mux2 = Multiplexer::new(test_peer_id(), Duration::from_secs(30));
+        let mux1 = Multiplexer::new(test_peer_id(), Duration::from_secs(30), &Entropy::default());
+        let mux2 = Multiplexer::new(test_peer_id(), Duration::from_secs(30), &Entropy::default());
         assert_ne!(mux1.next_request_id().nonce, mux2.next_request_id().nonce);
     }
 
     #[tokio::test]
     async fn register_then_resolve_delivers_response() -> TestResult {
-        let mux = Multiplexer::new(test_peer_id(), Duration::from_secs(30));
+        let mux = Multiplexer::new(test_peer_id(), Duration::from_secs(30), &Entropy::default());
         let req_id = mux.next_request_id();
         let rx = mux.register_pending(req_id).await;
 
@@ -89,7 +90,7 @@ mod multiplexer {
 
     #[tokio::test]
     async fn resolve_unknown_request_returns_false() {
-        let mux = Multiplexer::new(test_peer_id(), Duration::from_secs(30));
+        let mux = Multiplexer::new(test_peer_id(), Duration::from_secs(30), &Entropy::default());
         let unknown_id = test_request_id(test_peer_id(), 9999);
         let resp = test_batch_sync_response(unknown_id);
         assert!(!mux.resolve_pending(&resp).await);
@@ -97,7 +98,7 @@ mod multiplexer {
 
     #[tokio::test]
     async fn cancel_prevents_resolution() {
-        let mux = Multiplexer::new(test_peer_id(), Duration::from_secs(30));
+        let mux = Multiplexer::new(test_peer_id(), Duration::from_secs(30), &Entropy::default());
         let req_id = mux.next_request_id();
         let mut rx = mux.register_pending(req_id).await;
 
@@ -110,7 +111,7 @@ mod multiplexer {
 
     #[tokio::test]
     async fn double_resolve_second_returns_false() {
-        let mux = Multiplexer::new(test_peer_id(), Duration::from_secs(30));
+        let mux = Multiplexer::new(test_peer_id(), Duration::from_secs(30), &Entropy::default());
         let req_id = mux.next_request_id();
         let _rx = mux.register_pending(req_id).await;
 
@@ -206,6 +207,7 @@ mod managed_connection {
             message::BatchSyncRequest,
             test_utils::ChannelMockConnection,
         },
+        entropy::Entropy,
         timeout::{TimedOut, Timeout},
     };
 
@@ -236,7 +238,11 @@ mod managed_connection {
         let peer_id = test_peer_id();
         let (conn, handle) = ChannelMockConnection::<SyncMessage>::new_with_handle(peer_id);
         let auth = Authenticated::new_for_test(conn, peer_id, Direction::Dialed);
-        let mux = Arc::new(Multiplexer::new(peer_id, Duration::from_secs(30)));
+        let mux = Arc::new(Multiplexer::new(
+            peer_id,
+            Duration::from_secs(30),
+            &Entropy::default(),
+        ));
         let managed = ManagedConnection::new(auth, mux.clone(), AlwaysTimeout);
         (managed, mux, handle)
     }
@@ -310,6 +316,7 @@ mod call_deadline {
             message::BatchSyncRequest,
             test_utils::ChannelMockConnection,
         },
+        entropy::Entropy,
         multiplexer::Multiplexer,
         timeout::{TimedOut, Timeout},
     };
@@ -378,7 +385,11 @@ mod call_deadline {
     /// promptly (no spinning).
     #[tokio::test]
     async fn times_out_when_no_response() {
-        let mux = Arc::new(Multiplexer::new(test_peer_id(), Duration::from_secs(30)));
+        let mux = Arc::new(Multiplexer::new(
+            test_peer_id(),
+            Duration::from_secs(30),
+            &Entropy::default(),
+        ));
         let (managed, _handle) = managed_with(mux, AlwaysTimeout);
         let id = managed.next_request_id();
 
@@ -408,7 +419,11 @@ mod call_deadline {
     /// it), so a late response finds nothing to resolve.
     #[tokio::test]
     async fn timeout_leaves_no_pending_entry() {
-        let mux = Arc::new(Multiplexer::new(test_peer_id(), Duration::from_secs(30)));
+        let mux = Arc::new(Multiplexer::new(
+            test_peer_id(),
+            Duration::from_secs(30),
+            &Entropy::default(),
+        ));
         let (managed, _handle) = managed_with(mux.clone(), AlwaysTimeout);
         let id = managed.next_request_id();
 
@@ -441,7 +456,11 @@ mod call_deadline {
     /// drop the future and assert the pending map is empty.
     #[tokio::test]
     async fn dropping_call_future_midflight_leaves_no_pending_entry() {
-        let mux = Arc::new(Multiplexer::new(test_peer_id(), Duration::from_secs(30)));
+        let mux = Arc::new(Multiplexer::new(
+            test_peer_id(),
+            Duration::from_secs(30),
+            &Entropy::default(),
+        ));
         let (managed, _handle) = managed_with(mux.clone(), NeverTimeout);
         let id = managed.next_request_id();
 
@@ -481,7 +500,11 @@ mod call_deadline {
     /// An explicit per-call deadline is honored (overrides the default).
     #[tokio::test]
     async fn explicit_deadline_is_used() {
-        let mux = Arc::new(Multiplexer::new(test_peer_id(), Duration::from_secs(30)));
+        let mux = Arc::new(Multiplexer::new(
+            test_peer_id(),
+            Duration::from_secs(30),
+            &Entropy::default(),
+        ));
         let (managed, _handle) = managed_with(mux, AlwaysTimeout);
         let id = managed.next_request_id();
 
@@ -506,7 +529,11 @@ mod call_deadline {
     /// no pending entry. This is the `CallTimeout::Uncapped` use case.
     #[tokio::test]
     async fn uncapped_call_is_bounded_by_outer_timeout_without_leaking() {
-        let mux = Arc::new(Multiplexer::new(test_peer_id(), Duration::from_secs(30)));
+        let mux = Arc::new(Multiplexer::new(
+            test_peer_id(),
+            Duration::from_secs(30),
+            &Entropy::default(),
+        ));
         // `NeverTimeout` ensures the *inner* call never self-times-out; only the
         // outer `tokio::time::timeout` can end the wait.
         let (managed, _handle) = managed_with(mux.clone(), NeverTimeout);
@@ -560,6 +587,7 @@ mod call_deadline_local {
             message::BatchSyncRequest,
             test_utils::ChannelMockConnection,
         },
+        entropy::Entropy,
         multiplexer::Multiplexer,
         timeout::{TimedOut, Timeout},
     };
@@ -628,7 +656,11 @@ mod call_deadline_local {
     /// pending entry (the drop guard fires on the still-registered sender).
     #[tokio::test(flavor = "current_thread")]
     async fn local_some_deadline_times_out_and_leaves_no_pending_entry() {
-        let mux = Arc::new(Multiplexer::new(test_peer_id(), Duration::from_secs(30)));
+        let mux = Arc::new(Multiplexer::new(
+            test_peer_id(),
+            Duration::from_secs(30),
+            &Entropy::default(),
+        ));
         let (managed, _handle) = managed_with(mux.clone(), AlwaysTimeoutLocal);
         let id = managed.next_request_id();
 
@@ -656,7 +688,11 @@ mod call_deadline_local {
     /// its receiver; we drop the future and assert the map is empty.
     #[tokio::test(flavor = "current_thread")]
     async fn local_dropping_call_future_midflight_leaves_no_pending_entry() {
-        let mux = Arc::new(Multiplexer::new(test_peer_id(), Duration::from_secs(30)));
+        let mux = Arc::new(Multiplexer::new(
+            test_peer_id(),
+            Duration::from_secs(30),
+            &Entropy::default(),
+        ));
         let (managed, _handle) = managed_with(mux.clone(), NeverTimeoutLocal);
         let id = managed.next_request_id();
 

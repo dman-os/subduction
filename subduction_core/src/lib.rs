@@ -113,6 +113,7 @@ pub mod authenticated;
 pub mod collections;
 pub mod connection;
 pub mod effects;
+pub mod entropy;
 pub mod handler;
 pub mod handshake;
 pub mod minimized_tree_store;

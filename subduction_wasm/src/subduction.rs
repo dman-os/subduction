@@ -220,6 +220,7 @@ impl Node {
             powerbox,
             send_counter,
             NonceCache::default(),
+            subduction_core::entropy::Entropy::default(),
             JsTimeout,
             default_roundtrip_timeout,
             depth_metric,

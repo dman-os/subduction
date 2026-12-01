@@ -87,17 +87,18 @@ use crate::{
         message::SyncMessage,
     },
     effects::config::Config,
+    entropy::Entropy,
     handler::{Handler, sync::SyncHandler},
     handshake::audience::DiscoveryId,
     minimized_tree_store::{MinimizedTreeStore, memory::MemoryMinimizedTreeStore},
     multiplexer::DEFAULT_ROUNDTRIP_TIMEOUT,
     nonce_cache::NonceCache,
-    subduction::QueueCapacities,
     peer::{counter::PeerCounter, session::Session},
     policy::{connection::ConnectionPolicy, storage::StoragePolicy},
     remote_heads::{NoRemoteHeadsObserver, RemoteHeadsNotifier, RemoteHeadsObserver},
     spawn::Spawn,
     storage::traits::Storage,
+    subduction::QueueCapacities,
     timeout::Timeout,
 };
 use nonempty::NonEmpty;
@@ -145,6 +146,7 @@ pub struct SubductionBuilder<
     default_roundtrip_timeout: Option<Duration>,
     depth_metric: Metric,
     nonce_cache: Option<NonceCache>,
+    entropy: Option<Entropy>,
     queue_capacities: QueueCapacities,
     send_counter: Option<PeerCounter>,
     minimized_tree_store: Trees,
@@ -186,6 +188,7 @@ impl
             default_roundtrip_timeout: None,
             depth_metric: CountLeadingZeroBytes,
             nonce_cache: None,
+            entropy: None,
             queue_capacities: QueueCapacities::default(),
             send_counter: None,
             minimized_tree_store: MemoryMinimizedTreeStore::new(),
@@ -229,6 +232,7 @@ impl<Sp, Store, Timer, Metric, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            entropy,
             queue_capacities,
             send_counter,
             minimized_tree_store,
@@ -244,6 +248,7 @@ impl<Sp, Store, Timer, Metric, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            entropy,
             queue_capacities,
             send_counter,
             minimized_tree_store,
@@ -273,6 +278,7 @@ impl<Sign, Store, Timer, Metric, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            entropy,
             queue_capacities,
             send_counter,
             minimized_tree_store,
@@ -288,6 +294,7 @@ impl<Sign, Store, Timer, Metric, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            entropy,
             queue_capacities,
             send_counter,
             minimized_tree_store,
@@ -318,6 +325,7 @@ impl<Sign, Sp, Timer, Metric, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            entropy,
             queue_capacities,
             send_counter,
             minimized_tree_store,
@@ -333,6 +341,7 @@ impl<Sign, Sp, Timer, Metric, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            entropy,
             queue_capacities,
             send_counter,
             minimized_tree_store,
@@ -362,6 +371,7 @@ impl<Sign, Sp, Store, Metric, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            entropy,
             queue_capacities,
             send_counter,
             minimized_tree_store,
@@ -377,6 +387,7 @@ impl<Sign, Sp, Store, Metric, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            entropy,
             queue_capacities,
             send_counter,
             minimized_tree_store,
@@ -417,6 +428,7 @@ impl<Sign, Sp, Store, Timer, Metric, OldHeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            entropy,
             queue_capacities,
             send_counter,
             minimized_tree_store,
@@ -432,6 +444,7 @@ impl<Sign, Sp, Store, Timer, Metric, OldHeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            entropy,
             queue_capacities,
             send_counter,
             minimized_tree_store,
@@ -494,6 +507,7 @@ impl<Sign, Sp, Store, Timer, Met, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric: _replaced,
             nonce_cache,
+            entropy,
             queue_capacities,
             send_counter,
             minimized_tree_store,
@@ -509,6 +523,7 @@ impl<Sign, Sp, Store, Timer, Met, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric: metric,
             nonce_cache,
+            entropy,
             queue_capacities,
             send_counter,
             minimized_tree_store,
@@ -523,6 +538,15 @@ impl<Sign, Sp, Store, Timer, Met, HeadsObserver, Trees>
     #[must_use]
     pub fn queue_capacities(mut self, capacities: QueueCapacities) -> Self {
         self.queue_capacities = capacities;
+        self
+    }
+
+    /// Set where the node's unpredictable choices come from: its connections' request-id
+    /// counters and each sync round's fingerprint seed. Defaults to the operating system's
+    /// generator; a host that replays runs from a seed supplies a seeded one.
+    #[must_use]
+    pub fn entropy(mut self, entropy: Entropy) -> Self {
+        self.entropy = Some(entropy);
         self
     }
 
@@ -570,6 +594,7 @@ impl<Sign, Sp, Store, Timer, Met, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            entropy,
             queue_capacities,
             send_counter,
             minimized_tree_store: _replaced,
@@ -585,6 +610,7 @@ impl<Sign, Sp, Store, Timer, Met, HeadsObserver, Trees>
             default_roundtrip_timeout,
             depth_metric,
             nonce_cache,
+            entropy,
             queue_capacities,
             send_counter,
             minimized_tree_store: store,
@@ -708,6 +734,7 @@ impl<Sign, Sp, Store, Policy, Timer, Metric: DepthMetric, HeadsObserver: RemoteH
         let subscriptions: Arc<Mutex<Map<SedimentreeId, Set<Session>>>> =
             Arc::new(Mutex::new(Map::default()));
         let nonce_cache = self.nonce_cache.unwrap_or_default();
+        let entropy = self.entropy.unwrap_or_default();
 
         let storage = Async::storage_powerbox(
             self.storage.0,
@@ -741,6 +768,7 @@ impl<Sign, Sp, Store, Policy, Timer, Metric: DepthMetric, HeadsObserver: RemoteH
             storage,
             send_counter,
             nonce_cache,
+            entropy,
             self.timer,
             self.default_roundtrip_timeout
                 .unwrap_or(DEFAULT_ROUNDTRIP_TIMEOUT),
@@ -836,6 +864,7 @@ impl<Sign, Sp, Store, Policy, Timer, Metric: DepthMetric, Trees>
         let subscriptions: Arc<Mutex<Map<SedimentreeId, Set<Session>>>> =
             Arc::new(Mutex::new(Map::default()));
         let nonce_cache = self.nonce_cache.unwrap_or_default();
+        let entropy = self.entropy.unwrap_or_default();
 
         let storage = Async::storage_powerbox(
             self.storage.0,
@@ -853,6 +882,7 @@ impl<Sign, Sp, Store, Policy, Timer, Metric: DepthMetric, Trees>
             storage,
             self.send_counter.unwrap_or_default(),
             nonce_cache,
+            entropy,
             self.timer,
             self.default_roundtrip_timeout
                 .unwrap_or(DEFAULT_ROUNDTRIP_TIMEOUT),
@@ -965,6 +995,7 @@ impl<Sign, Sp, Store, Policy, Timer, Metric: DepthMetric, HeadsObserver: RemoteH
         let subscriptions: Arc<Mutex<Map<SedimentreeId, Set<Session>>>> =
             Arc::new(Mutex::new(Map::default()));
         let nonce_cache = self.nonce_cache.unwrap_or_default();
+        let entropy = self.entropy.unwrap_or_default();
 
         let storage = Async::storage_powerbox(
             self.storage.0,
@@ -999,6 +1030,7 @@ impl<Sign, Sp, Store, Policy, Timer, Metric: DepthMetric, HeadsObserver: RemoteH
             storage,
             send_counter,
             nonce_cache,
+            entropy,
             self.timer,
             self.default_roundtrip_timeout
                 .unwrap_or(DEFAULT_ROUNDTRIP_TIMEOUT),

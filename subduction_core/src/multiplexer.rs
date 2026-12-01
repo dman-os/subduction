@@ -26,6 +26,7 @@ use sedimentree_core::collections::Map;
 
 use crate::{
     connection::message::{BatchSyncResponse, RequestId},
+    entropy::Entropy,
     peer::id::PeerId,
 };
 
@@ -102,21 +103,12 @@ pub enum CallError {
 }
 
 impl Multiplexer {
-    /// Create a new multiplexer.
-    ///
-    /// # Panics
-    ///
-    /// Panics if the platform's random number generator is unavailable.
+    /// Create a new multiplexer whose request ids start at a point `entropy` draws.
     #[must_use]
-    #[allow(clippy::expect_used)]
-    pub fn new(peer_id: PeerId, default_roundtrip_timeout: Duration) -> Self {
+    pub fn new(peer_id: PeerId, default_roundtrip_timeout: Duration, entropy: &Entropy) -> Self {
         Self {
             peer_id,
-            req_id_counter: AtomicU64::new({
-                let mut buf = [0u8; 8];
-                getrandom::getrandom(&mut buf).expect("RNG unavailable");
-                u64::from_be_bytes(buf)
-            }),
+            req_id_counter: AtomicU64::new(entropy.u64()),
             pending: Mutex::new(Map::default()),
             closed: AtomicBool::new(false),
             default_roundtrip_timeout,
@@ -287,7 +279,25 @@ mod tests {
     use core::time::Duration;
 
     fn test_mux() -> Multiplexer {
-        Multiplexer::new(PeerId::new([1u8; 32]), Duration::from_secs(5))
+        Multiplexer::new(
+            PeerId::new([1u8; 32]),
+            Duration::from_secs(5),
+            &Entropy::default(),
+        )
+    }
+
+    /// Request ids are a function of the entropy the node was given, so a host that seeds it
+    /// replays them.
+    #[test]
+    fn request_ids_start_where_the_entropy_says() {
+        let seeded = || Entropy::new(|buf| buf.fill(7));
+        let ids = |entropy: &Entropy| {
+            let mux = Multiplexer::new(PeerId::new([1u8; 32]), Duration::from_secs(5), entropy);
+            [mux.next_request_id(), mux.next_request_id()]
+        };
+        assert_eq!(ids(&seeded()), ids(&seeded()));
+        assert_eq!(ids(&seeded())[0].nonce, u64::from_be_bytes([7; 8]));
+        assert_eq!(ids(&seeded())[1].nonce, u64::from_be_bytes([7; 8]) + 1);
     }
 
     #[tokio::test]

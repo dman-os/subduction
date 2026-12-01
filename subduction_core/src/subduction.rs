@@ -88,6 +88,7 @@ use crate::{
     effects::{
         Effects, LocalEffects, SendableEffects, config::Config, policy::ConnectionDisallowed,
     },
+    entropy::Entropy,
     handler::Handler,
     handshake::audience::DiscoveryId,
     minimized_tree_store::MinimizedTreeStore,
@@ -237,6 +238,9 @@ pub struct Subduction<
     subscriptions: Arc<Mutex<Map<SedimentreeId, Set<Session>>>>,
     nonce_tracker: Arc<NonceCache>,
 
+    /// Where the node's unpredictable choices come from (see [`Entropy`]).
+    entropy: Entropy,
+
     /// Backoff state per connection, keyed by [`ConnectionId`].
     reconnect_backoff: Arc<Mutex<Map<ConnectionId, Backoff>>>,
 
@@ -372,6 +376,7 @@ where
         storage: StoragePowerbox<Store, Policy, Async>,
         send_counter: PeerCounter,
         nonce_cache: NonceCache,
+        entropy: Entropy,
         timer: Timer,
         default_roundtrip_timeout: Duration,
         depth_metric: Metric,
@@ -388,6 +393,7 @@ where
             storage,
             send_counter,
             nonce_cache,
+            entropy,
             timer,
             default_roundtrip_timeout,
             depth_metric,
@@ -436,6 +442,7 @@ where
         storage: StoragePowerbox<E::Storage, E::Policy, Async>,
         send_counter: PeerCounter,
         nonce_cache: NonceCache,
+        entropy: Entropy,
         timer: E::Timer,
         default_roundtrip_timeout: Duration,
         depth_metric: Metric,
@@ -481,6 +488,7 @@ where
             subscriptions,
             storage,
             nonce_tracker: Arc::new(nonce_cache),
+            entropy,
             reconnect_backoff: Arc::new(Mutex::new(Map::default())),
             outgoing_subscriptions: Arc::new(Mutex::new(Map::default())),
             in_flight_fetches: Arc::default(),
@@ -904,6 +912,7 @@ where
         let mux = Arc::new(Multiplexer::new(
             conn.peer_id(),
             self.default_roundtrip_timeout,
+            &self.entropy,
         ));
         self.multiplexers.lock().await.insert(conn.clone(), mux);
         self.connections_changed.notify(usize::MAX);
@@ -2441,7 +2450,7 @@ where
             stats.refusal = Some(SyncRefusal::LocalPolicy);
             return Ok(Ok(None));
         }
-        let seed = FingerprintSeed::random();
+        let seed = FingerprintSeed::new(self.entropy.u64(), self.entropy.u64());
         let resolver = tree.fingerprint_resolver(&seed);
         let managed = ManagedConnection::new(conn.clone(), mux, self.timer.clone());
         let response = ManagedCall::<Async, Hdl::Message>::call(
@@ -4419,6 +4428,7 @@ mod tests {
             storage.clone(),
             PeerCounter::default(),
             NonceCache::default(),
+            Entropy::default(),
             InstantTimeout,
             Duration::from_secs(30),
             CountLeadingZeroBytes,

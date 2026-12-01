@@ -126,7 +126,11 @@ mod tests {
         Authenticated::new_for_test(id, PeerId::new([peer; 32]), Direction::Dialed)
     }
     fn mux(conn: &Authenticated<u8, Sendable>) -> Arc<Multiplexer> {
-        Arc::new(Multiplexer::new(conn.peer_id(), Duration::from_secs(1)))
+        Arc::new(Multiplexer::new(
+            conn.peer_id(),
+            Duration::from_secs(1),
+            &crate::entropy::Entropy::default(),
+        ))
     }
 
     #[test]

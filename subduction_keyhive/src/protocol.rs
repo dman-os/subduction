@@ -247,6 +247,15 @@ where
         &self.contact_card
     }
 
+    /// A handle on the keyhive, copied out from under the mutex: the guard is for the copy, and is
+    /// not held across a call into it. A call that holds it makes the frames of every peer of the
+    /// node wait for it (an ingest, which a driver runs as an exclusive operation, then queues
+    /// every read and hint of every other peer behind it), and the handle is a cheap copy
+    /// ([`Dupe`]) of what the mutex guards.
+    async fn keyhive(&self) -> K {
+        self.keyhive.lock().await.dupe()
+    }
+
     /// Whether the provided peer is registered.
     pub async fn has_peer(&self, peer_id: &KeyhivePeerId) -> bool {
         self.peers.lock().await.contains_key(peer_id)
@@ -258,8 +267,7 @@ where
     ///
     /// Returns [`ProtocolError::Keyhive`] if keyhive cannot count its ops.
     pub async fn total_ops(&self) -> Result<u64, KeyhiveProtocolError<K, Conn, Async>> {
-        self.keyhive
-            .lock()
+        self.keyhive()
             .await
             .total_ops()
             .await
@@ -282,7 +290,7 @@ where
             .to_identifier()
             .map_err(ProtocolError::InvalidIdentifier)?;
         let events = {
-            let keyhive = self.keyhive.lock().await;
+            let keyhive = self.keyhive().await;
             if !keyhive
                 .is_known_agent(id)
                 .await
@@ -319,7 +327,7 @@ where
         &self,
         skip_serialization: &BTreeSet<EventHash>,
     ) -> Result<AllAgentEvents, KeyhiveProtocolError<K, Conn, Async>> {
-        let keyhive = { self.keyhive.lock().await.dupe() };
+        let keyhive = self.keyhive().await;
 
         // Keyhive computes the per-agent event sets itself, including the
         // explanations a revoked member is sent. It leaves out the events
@@ -908,7 +916,7 @@ where
         let msg_bytes = message.encode();
 
         let signed_bytes = {
-            let keyhive = { self.keyhive.lock().await.dupe() };
+            let keyhive = self.keyhive().await;
             keyhive
                 .sign_bytes(msg_bytes)
                 .await
@@ -977,7 +985,7 @@ where
             .map_err(ProtocolError::InvalidIdentifier)?;
 
         let shared = {
-            let keyhive = { self.keyhive.lock().await.dupe() };
+            let keyhive = self.keyhive().await;
 
             if !keyhive
                 .is_known_agent(our_id)
@@ -1019,7 +1027,7 @@ where
     pub async fn get_pending_hashes(
         &self,
     ) -> Result<Vec<EventHash>, KeyhiveProtocolError<K, Conn, Async>> {
-        let keyhive = self.keyhive.lock().await;
+        let keyhive = self.keyhive().await;
         keyhive
             .pending_event_hashes()
             .await
@@ -1079,7 +1087,7 @@ where
         event_bytes_list: &[B],
     ) -> Result<(), KeyhiveProtocolError<K, Conn, Async>> {
         let not_ingested = {
-            let keyhive = self.keyhive.lock().await;
+            let keyhive = self.keyhive().await;
             keyhive
                 .ingest_events(
                     from,
@@ -1169,6 +1177,9 @@ where
     /// and the events only the newer one holds (or that compaction deleted
     /// after folding them into it) would be lost.
     async fn save_archive(&self, storage_id: StorageHash) -> bool {
+        // The guard stays for the export and the replacement of the archive (and for the other
+        // storage operations below): two batches that export and save at once could otherwise
+        // leave the older export as the stored archive. Nothing else holds it across a call.
         let keyhive = self.keyhive.lock().await;
         let archive = match keyhive.to_archive().await {
             Ok(archive) => archive,
@@ -1220,7 +1231,7 @@ where
     ) -> Result<(), KeyhiveProtocolError<K, Conn, Async>> {
         // Validate first: only persist after keyhive accepts the card.
         let event = {
-            let keyhive = self.keyhive.lock().await;
+            let keyhive = self.keyhive().await;
             keyhive
                 .receive_contact_card(contact_card)
                 .await
@@ -4679,3 +4690,6 @@ mod round_completion {
         assert_eq!(deliver(&alice, &bob, &alice_conn, &bob_conn).await, (0, 0));
     }
 }
+
+#[cfg(all(test, feature = "test-utils", feature = "runtime"))]
+mod frame_lock;

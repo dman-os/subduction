@@ -481,3 +481,37 @@ fn access_is<'a>(
 }
 
 type BoolFuture<'a> = std::pin::Pin<Box<dyn Future<Output = bool> + 'a>>;
+
+/// A peer's keyhive round can arrive before the node has registered the session with its keyhive
+/// protocol: the connection is in Subduction (and reading) a moment before whoever added it calls
+/// `add_peer`. Every frame of a session that Subduction holds is answered, not only a `SyncCheck`:
+/// a `SyncRequest` that finds no registered peer to reply to is a dispatch error, which makes
+/// Subduction drop the connection while its transport stays up.
+#[tokio::test]
+async fn a_round_that_arrives_before_the_session_is_registered_is_answered() -> TestResult {
+    let alice = TestNode::new(1).await?;
+    let bob = TestNode::new(2).await?;
+    let (ours, theirs) = ChannelTransport::pair();
+    alice
+        .attach(Authenticated::new_for_test_as(
+            MessageTransport::new(ours),
+            bob.peer_id(),
+            alice.peer_id(),
+            Direction::Dialed,
+        ))
+        .await?;
+    // bob's side: in Subduction, not yet registered with the keyhive protocol
+    bob.subduction
+        .add_connection(Authenticated::new_for_test_as(
+            MessageTransport::new(theirs),
+            alice.peer_id(),
+            bob.peer_id(),
+            Direction::Accepted,
+        ))
+        .await?;
+
+    alice.sync_keyhive().await?;
+    eventually("alice learns bob", CONVERGENCE_TIMEOUT, knows(&alice, &bob)).await?;
+    eventually("bob learns alice", CONVERGENCE_TIMEOUT, knows(&bob, &alice)).await?;
+    Ok(())
+}

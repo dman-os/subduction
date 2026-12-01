@@ -15,7 +15,18 @@
 //!
 //! Subduction tells handlers when a session's last connection drops, but not
 //! when a session connects. Whoever adds a connection to Subduction calls
-//! [`KeyhiveHandler::add_peer`] for a session it had no connection of before.
+//! [`KeyhiveHandler::add_peer`] for a session it had no connection of before, so that its own
+//! rounds can be sent. A peer's frame can arrive in the moment between Subduction holding the
+//! connection and that call, so the handler registers the session itself on **any** frame of a
+//! connection Subduction holds (not only a `SyncCheck`): a frame is never refused for want of a
+//! registration, and the reply to it can be sent.
+//!
+//! Registration and removal are serialised on Subduction's connection map: a session is removed
+//! only if, under that lock, it has no connection, and registered by a frame only if it has one. So
+//! a session that is connected is registered, and one that is not is not, whatever order the
+//! last connection's removal, its report and a new connection arrive in. A session that is
+//! registered before its first connection exists ([`KeyhiveHandler::add_peer`]) sends nothing
+//! until it has one: [`PeerConnections`] answers [`PeerSendError::NotConnected`].
 
 use alloc::{sync::Arc, vec::Vec};
 
@@ -295,6 +306,8 @@ where
             .protocols
             .get(&session.local())
             .ok_or(UnknownPrincipal(session.local()))?;
+        // under the connection map's lock, as a removal is: see the module docs
+        let _connections = self.connections.lock().await;
         protocol
             .add_peer(
                 keyhive_peer(session.remote()),
@@ -304,6 +317,25 @@ where
         Ok(())
     }
 
+    /// Register `session` if Subduction holds a connection of it and the protocol does not know
+    /// the peer: what a frame of the session does before it is handled.
+    async fn register_if_connected(&self, session: Session) {
+        let Some(protocol) = self.protocols.get(&session.local()) else {
+            return;
+        };
+        let connections = self.connections.lock().await;
+        if connections.contains_key(&session)
+            && !protocol.has_peer(&keyhive_peer(session.remote())).await
+        {
+            protocol
+                .add_peer(
+                    keyhive_peer(session.remote()),
+                    self.peer_connections(session),
+                )
+                .await;
+        }
+    }
+
     /// Unregister `session` unless it has a connection again.
     ///
     /// Subduction removes a session's last connection before it reports the
@@ -311,12 +343,17 @@ where
     /// between. A session of a principal with no protocol was never
     /// registered, so there is nothing to remove.
     pub async fn remove_peer(&self, session: Session) {
-        if self.connections.lock().await.contains_key(&session) {
+        // The check and the removal are one step under the map's lock: a connection added (and its
+        // session registered) between them cannot have its registration removed. Nothing the
+        // protocol locks while removing waits on this lock.
+        let connections = self.connections.lock().await;
+        if connections.contains_key(&session) {
             return;
         }
         if let Some(protocol) = self.protocols.get(&session.local()) {
             protocol.remove_peer(&keyhive_peer(session.remote())).await;
         }
+        drop(connections);
     }
 
     fn peer_connections(&self, session: Session) -> PeerConnections<Conn, Async> {
@@ -363,6 +400,7 @@ impl<Async: FutureForm, K, Store, Conn, Obs> Handler<Async, Conn>
                 .protocols
                 .get(&session.local())
                 .ok_or(UnknownPrincipal(session.local()))?;
+            self.register_if_connected(session).await;
             let handled = protocol
                 .handle_message(
                     &keyhive_peer(session.remote()),
@@ -460,6 +498,74 @@ mod tests {
 
         handler.connections.lock().await.clear();
         handler.remove_peer(session).await;
+        assert!(!protocol.has_peer(&keyhive_peer(PEER)).await);
+    }
+
+    /// Poll `future` once: its answer if it has one.
+    async fn poll_once<F: core::future::Future + Unpin>(future: &mut F) -> Option<F::Output> {
+        core::future::poll_fn(|cx| {
+            core::task::Poll::Ready(match core::pin::Pin::new(&mut *future).poll(cx) {
+                core::task::Poll::Ready(output) => Some(output),
+                core::task::Poll::Pending => None,
+            })
+        })
+        .await
+    }
+
+    /// A removal that has seen no connection, and is in progress, is not interleaved with a new
+    /// connection of the session and its registration: the connection waits for the removal, and
+    /// the registration that follows stands. (The removal is stopped after its check, on the
+    /// protocol's syncpoints; on a handler that checked and removed in two steps the new
+    /// connection and its registration went in between and the removal took the registration.)
+    #[tokio::test(flavor = "current_thread")]
+    async fn a_removal_in_progress_does_not_take_the_registration_of_a_new_connection() {
+        let (handler, principal) = make_handler().await;
+        let session = Session::new(PEER, principal);
+        let protocol = handler.protocol(&principal).unwrap().clone();
+        handler.add_peer(session).await.unwrap();
+
+        let held = protocol.hold_syncpoints().await;
+        let mut removal = std::pin::pin!(handler.remove_peer(session));
+        // the removal has checked the map (no connection) and waits on the syncpoints
+        assert!(poll_once(&mut removal.as_mut()).await.is_none());
+        let mut adding = std::pin::pin!(async {
+            let handle = connect(&handler, principal).await;
+            handler.add_peer(session).await.unwrap();
+            handle
+        });
+        // the new connection and its registration: on a removal that checked and removed in two
+        // steps, they go in here
+        let added = poll_once(&mut adding.as_mut()).await;
+        drop(held);
+        removal.await;
+        let _handle = match added {
+            Some(handle) => handle,
+            None => adding.await,
+        };
+
+        assert!(
+            protocol.has_peer(&keyhive_peer(PEER)).await,
+            "a session with a connection is registered"
+        );
+    }
+
+    /// A frame of a session that is connected registers it, whatever the frame is: the handler is
+    /// not told by whoever added the connection first.
+    #[tokio::test(flavor = "current_thread")]
+    async fn a_connected_session_is_registered_by_the_frame_that_arrives_first() {
+        let (handler, principal) = make_handler().await;
+        let session = Session::new(PEER, principal);
+        let protocol = handler.protocol(&principal).unwrap().clone();
+        let _handle = connect(&handler, principal).await;
+        assert!(!protocol.has_peer(&keyhive_peer(PEER)).await);
+
+        handler.register_if_connected(session).await;
+        assert!(protocol.has_peer(&keyhive_peer(PEER)).await);
+
+        // and a session with no connection is not registered by one that was in flight
+        handler.connections.lock().await.clear();
+        handler.remove_peer(session).await;
+        handler.register_if_connected(session).await;
         assert!(!protocol.has_peer(&keyhive_peer(PEER)).await);
     }
 

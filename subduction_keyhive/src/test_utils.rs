@@ -2,9 +2,9 @@
 
 use alloc::{sync::Arc, vec, vec::Vec};
 
+use alloc::collections::{BTreeMap, BTreeSet};
 use async_channel::{Receiver, Sender};
 use async_lock::Mutex;
-use alloc::collections::{BTreeMap, BTreeSet};
 use future_form::{FutureForm, Local};
 use futures::{FutureExt, future::LocalBoxFuture};
 use keyhive_content::store::memory::MemoryCiphertextStore;
@@ -19,8 +19,8 @@ use rand::rngs::OsRng;
 
 use crate::{
     access::{AgentEventIndex, ArchiveBytes, KeyhiveAccess, NotIngested, Undecodable},
-    message::{EventBytes, EventHash},
     connection::KeyhiveConnection,
+    message::{EventBytes, EventHash},
     peer_id::KeyhivePeerId,
     protocol::{KeyhiveProtocol, MessageOutcome},
     signed_message::SignedMessage,
@@ -454,9 +454,7 @@ impl KeyhiveAccess<Local> for RecordingKeyhive {
         KeyhiveAccess::<Local>::receive_contact_card(&self.inner, card)
     }
 
-    fn to_archive(
-        &self,
-    ) -> <Local as FutureForm>::Future<'_, Result<ArchiveBytes, Self::Error>> {
+    fn to_archive(&self) -> <Local as FutureForm>::Future<'_, Result<ArchiveBytes, Self::Error>> {
         KeyhiveAccess::<Local>::to_archive(&self.inner)
     }
 

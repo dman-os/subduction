@@ -223,6 +223,13 @@ where
         self.peers.lock().await.remove(peer_id);
     }
 
+    /// Hold the syncpoints, which a removal of a peer takes first: a removal that has begun is
+    /// stopped here, for a test that forces what happens while it is in progress.
+    #[cfg(test)]
+    pub(crate) async fn hold_syncpoints(&self) -> async_lock::MutexGuard<'_, SyncpointMap> {
+        self.syncpoints.lock().await
+    }
+
     /// Connected peer IDs.
     pub async fn peer_ids(&self) -> Vec<KeyhivePeerId> {
         self.peers.lock().await.keys().cloned().collect()
@@ -724,7 +731,9 @@ where
             "handling sync response"
         );
 
-        let advanced = self.ingest_and_compare(Some(&sender_id), &found_events).await?;
+        let advanced = self
+            .ingest_and_compare(Some(&sender_id), &found_events)
+            .await?;
         let outcome = MessageOutcome {
             ingested: advanced,
             confirmed: false,
@@ -922,7 +931,9 @@ where
         include_contact_card: bool,
     ) -> Result<(), KeyhiveProtocolError<K, Conn, Async>> {
         self.requested.lock().await.insert(target.clone());
-        let sent = self.sign_and_send(target, message, include_contact_card).await;
+        let sent = self
+            .sign_and_send(target, message, include_contact_card)
+            .await;
         if sent.is_err() {
             self.requested.lock().await.remove(target);
         }
@@ -4412,7 +4423,9 @@ mod ingest_source {
             bob_id.clone(),
             bob_card,
         );
-        alice_proto.add_peer(bob_id.clone(), alice_conn.clone()).await;
+        alice_proto
+            .add_peer(bob_id.clone(), alice_conn.clone())
+            .await;
         bob_proto.add_peer(alice_id.clone(), bob_conn.clone()).await;
 
         alice_proto.sync_keyhive(Some(&bob_id)).await.unwrap();
@@ -4522,24 +4535,22 @@ mod persistence_failure {
             bob.generate_contact_card().await.unwrap().to_bytes(),
         );
         let (alice_conn, bob_conn) = create_channel_pair(alice_id.clone(), &bob_id);
-        let alice_proto = KeyhiveProtocol::<
-            SimpleKeyhive,
-            ChannelConnection,
-            MemoryKeyhiveStorage,
-            Local,
-        >::new(
-            Arc::new(Mutex::new(alice)),
-            MemoryKeyhiveStorage::new(),
-            alice_id.clone(),
-            alice_card,
-        );
+        let alice_proto =
+            KeyhiveProtocol::<SimpleKeyhive, ChannelConnection, MemoryKeyhiveStorage, Local>::new(
+                Arc::new(Mutex::new(alice)),
+                MemoryKeyhiveStorage::new(),
+                alice_id.clone(),
+                alice_card,
+            );
         let bob_proto = KeyhiveProtocol::<SimpleKeyhive, ChannelConnection, S, Local>::new(
             Arc::new(Mutex::new(bob)),
             storage,
             bob_id.clone(),
             bob_card,
         );
-        alice_proto.add_peer(bob_id.clone(), alice_conn.clone()).await;
+        alice_proto
+            .add_peer(bob_id.clone(), alice_conn.clone())
+            .await;
         bob_proto.add_peer(alice_id.clone(), bob_conn.clone()).await;
 
         bob_proto.sync_keyhive(Some(&alice_id)).await.unwrap();
